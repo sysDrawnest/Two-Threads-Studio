@@ -5,7 +5,6 @@ export { default as BestSellers } from './BestSellers';
 export { default as NewArrivalsSection } from './NewArrivalsSection';
 export { default as WomensCollectionSection } from './WomensCollectionSection';
 export { default as MensCollectionSection } from './MensCollectionSection';
-export { default as ShopByOccasion } from './ShopByOccasion';
 export { default as FeaturedCollections } from './FeaturedCollections';
 export { default as VideoBanner } from './ExclusiveCollection';
 export { default as SacredTraditionsCollection } from './SacredTraditionsCollection';

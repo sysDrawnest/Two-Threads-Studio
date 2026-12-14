@@ -51,15 +51,6 @@ export interface Category {
   featured?: boolean;
 }
 
-export interface Occasion {
-  id: string;
-  name: string;
-  slug: string;
-  image: string;
-  description: string;
-  icon: string;
-}
-
 export const mockCategories: Category[] = [
   {
     id: "cat1",
@@ -124,57 +115,6 @@ export const mockCategories: Category[] = [
     slug: "clothing",
     image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?q=80&w=800&auto=format&fit=crop",
     count: 15,
-  },
-];
-
-export const mockOccasions: Occasion[] = [
-  {
-    id: "occ1",
-    name: "Housewarming",
-    slug: "housewarming",
-    image: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?q=80&w=600&auto=format&fit=crop",
-    description: "Warm their new home with handmade art",
-    icon: "🏡",
-  },
-  {
-    id: "occ2",
-    name: "Wedding",
-    slug: "wedding",
-    image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=600&auto=format&fit=crop",
-    description: "Timeless gifts for the happy couple",
-    icon: "💍",
-  },
-  {
-    id: "occ3",
-    name: "Birthday",
-    slug: "birthday",
-    image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=600&auto=format&fit=crop",
-    description: "A gift as special as they are",
-    icon: "🎂",
-  },
-  {
-    id: "occ4",
-    name: "Anniversary",
-    slug: "anniversary",
-    image: "https://images.unsplash.com/photo-1518199266791-5375a83190b7?q=80&w=600&auto=format&fit=crop",
-    description: "Celebrate love with lasting art",
-    icon: "✨",
-  },
-  {
-    id: "occ5",
-    name: "Festive",
-    slug: "festive",
-    image: "https://images.unsplash.com/photo-1574314985989-74cf05d31e42?q=80&w=600&auto=format&fit=crop",
-    description: "Handcrafted joy for every celebration",
-    icon: "🪔",
-  },
-  {
-    id: "occ6",
-    name: "Corporate Gifts",
-    slug: "corporate",
-    image: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=600&auto=format&fit=crop",
-    description: "Thoughtful gifting at scale",
-    icon: "🤝",
   },
 ];
 

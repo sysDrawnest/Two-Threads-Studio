@@ -16,7 +16,6 @@ const NewArrivalsSection = lazy(() => import('../components/sections/NewArrivals
 const FashionSplitEntrance = lazy(() => import('../components/sections/FashionSplitEntrance'));
 const FeaturedCollections = lazy(() => import('../components/sections/FeaturedCollections'));
 const SacredTraditionsCollection = lazy(() => import('../components/sections/SacredTraditionsCollection'));
-const ShopByOccasion = lazy(() => import('../components/sections/ShopByOccasion'));
 const CustomCreations = lazy(() => import('../components/sections/CustomCreations'));
 const OurStory = lazy(() => import('../components/sections/OurStory'));
 const CraftingProcess = lazy(() => import('../components/sections/CraftingProcess'));
@@ -61,15 +60,14 @@ const Home: React.FC = () => {
           7. FashionSplitEntrance
           8. FeaturedCollections
           9. SacredTraditionsCollection
-          10. ShopByOccasion
-          11. SustainabilitySection
-          12. CustomCreations
-          13. OurStory
-          14. CraftingProcess
-          15. Reviews
-          16. CommunityGallery
-          17. Learning
-          18. CorporateBulkOrders
+          10. SustainabilitySection
+          11. CustomCreations
+          12. OurStory
+          13. CraftingProcess
+          14. Reviews
+          15. CommunityGallery
+          16. Learning
+          17. CorporateBulkOrders
         ════════════════════════════════════════════════════════════════════════
       */}
 
@@ -110,12 +108,6 @@ const Home: React.FC = () => {
       <ViewportSection rootMargin="600px 0px" minHeight={400} fallback={<SectionFallback />}>
         <Suspense fallback={<SectionFallback />}>
           <SacredTraditionsCollection />
-        </Suspense>
-      </ViewportSection>
-
-      <ViewportSection rootMargin="600px 0px" minHeight={400} fallback={<SectionFallback />}>
-        <Suspense fallback={<SectionFallback />}>
-          <ShopByOccasion />
         </Suspense>
       </ViewportSection>
 
