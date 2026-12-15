@@ -9,6 +9,7 @@ const getProductCount = (slug: string): number => {
   switch (slug) {
     case 'botanical':
       return mockProducts.filter(p => p.collection === 'Botanical').length;
+    case 'shadow-and-thread':
     case 'heritage':
       return mockProducts.filter(p => p.collection === 'Cottage').length;
     case 'modern-minimal':

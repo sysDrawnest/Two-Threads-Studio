@@ -1,5 +1,5 @@
 import botanicalImg from '../assets/botanical e…_202607141252.webp';
-import heritageImg from '../assets/portrait_of_a_heritage_collection_for_a_luxury.webp';
+import shadowThreadImg from '../assets/Shadow_Thread Banner cover .png';
 import minimalImg from '../assets/portrait_of_a_modern_minimal_collection_for_a_luxury.webp';
 import handbagsImg from '../assets/Woman_holding_wool_handbag_2K_202607141448.webp';
 import weddingImg from '../assets/portrait_of_wedding_keepsakes_for_a_luxury_em.webp';
@@ -28,12 +28,12 @@ export const featuredCollections: FeaturedCollection[] = [
     featured: true
   },
   {
-    id: "fc_heritage",
-    slug: "heritage",
-    title: "Heritage Collection",
-    description: "Traditional Indian craftsmanship blended with contemporary interiors.",
-    productsSummary: "Heritage embroidery, Folk-inspired designs, Artisan décor",
-    image: heritageImg,
+    id: "fc_shadow_and_thread",
+    slug: "shadow-and-thread",
+    title: "Shadow & Thread",
+    description: "Brooding florals, gothic silhouettes, and textured dark weaves blending heritage handcraft with moody elegance.",
+    productsSummary: "Dark botanicals, gothic silhouettes, textured dark weaves",
+    image: shadowThreadImg,
     badge: "NEW"
   },
   {
