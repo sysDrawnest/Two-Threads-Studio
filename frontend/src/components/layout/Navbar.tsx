@@ -57,7 +57,10 @@ const Navbar: React.FC = () => {
     { name: 'Sale', path: '/shop?sort=sale' },
   ];
 
-  const collectionsList = [
+  const collectionsList: Array<{ name?: string; path?: string; isDivider?: boolean }> = [
+    { name: "Men's Clothing", path: '/collection/menswear' },
+    { name: "Women's Clothing", path: '/collection/womenswear' },
+    { isDivider: true },
     { name: 'Botanical', path: '/collections?name=Botanical' },
     { name: 'Sacred Traditions', path: '/collections?name=Sacred%20Traditions' },
     { name: 'Heritage', path: '/collections?name=Heritage' },
@@ -149,14 +152,18 @@ const Navbar: React.FC = () => {
                     Curated Collections
                   </div>
                   <div className="flex flex-col gap-2.5">
-                    {collectionsList.map((col) => (
-                      <Link
-                        key={col.name}
-                        to={col.path}
-                        className="font-sans text-xs text-neutral-700 hover:text-[#A34A38] hover:translate-x-1 transition-all py-0.5"
-                      >
-                        {col.name}
-                      </Link>
+                    {collectionsList.map((col, idx) => (
+                      col.isDivider ? (
+                        <div key={`col-divider-${idx}`} className="my-1.5 border-t border-[#E8E4DF]" />
+                      ) : (
+                        <Link
+                          key={col.name}
+                          to={col.path!}
+                          className="font-sans text-xs text-neutral-700 hover:text-[#A34A38] hover:translate-x-1 transition-all py-0.5"
+                        >
+                          {col.name}
+                        </Link>
+                      )
                     ))}
                   </div>
                 </div>
@@ -342,18 +349,20 @@ const Navbar: React.FC = () => {
             >
               Collections
             </Link>
-            <Link 
-              to="/collection/menswear" 
-              className="font-serif text-3xl leading-tight tracking-wide text-[#1C1C1B] hover:text-[#A34A38] transition-colors"
-            >
-              Menswear
-            </Link>
-            <Link 
-              to="/collection/womenswear" 
-              className="font-serif text-3xl leading-tight tracking-wide text-[#1C1C1B] hover:text-[#A34A38] transition-colors"
-            >
-              Womenswear
-            </Link>
+            <div className="flex flex-col gap-2.5 pl-4 border-l border-[#E8E4DF]">
+              <Link 
+                to="/collection/menswear" 
+                className="font-serif text-2xl leading-tight tracking-wide text-[#5a4a3f] hover:text-[#A34A38] transition-colors"
+              >
+                Men&apos;s Clothing
+              </Link>
+              <Link 
+                to="/collection/womenswear" 
+                className="font-serif text-2xl leading-tight tracking-wide text-[#5a4a3f] hover:text-[#A34A38] transition-colors"
+              >
+                Women&apos;s Clothing
+              </Link>
+            </div>
             {features.LEARNING_HUB && (
               <Link 
                 to="/learning" 
