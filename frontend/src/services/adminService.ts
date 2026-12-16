@@ -530,5 +530,22 @@ export const adminService = {
     note?: string;
     adjustedAmount?: number;
   }) => apiClient.post(`/admin/returns/${returnId}/inspect`, data),
+
+  // ── Custom Commissions ─────────────────────────────────────────────────
+  listCustomCommissions: async (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    category?: string;
+    search?: string;
+  }) => apiClient.get('/admin/custom-commissions', { params }),
+
+  getCustomCommission: async (id: string) =>
+    apiClient.get(`/admin/custom-commissions/${id}`),
+
+  updateCustomCommission: async (
+    id: string,
+    data: { status?: string; adminNotes?: string | null }
+  ) => apiClient.patch(`/admin/custom-commissions/${id}`, data),
 };
 

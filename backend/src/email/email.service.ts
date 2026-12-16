@@ -10,6 +10,11 @@
 
 import { Resend } from 'resend';
 import { generateWelcomeEmail } from './templates/welcome';
+import {
+  customCommissionConfirmationTemplate,
+  customCommissionAdminNotificationTemplate,
+  CustomCommissionEmailPayload,
+} from './templates/custom-commission-confirmation';
 import logger from '../lib/logger';
 
 export interface SendEmailParams {
@@ -128,6 +133,43 @@ export const emailService = {
 
     return emailService.send({
       to: params.email,
+      subject,
+      html,
+    });
+  },
+
+  /**
+   * Helper to send Custom Commission Request Confirmation to customer.
+   */
+  sendCustomCommissionConfirmation: async (
+    payload: CustomCommissionEmailPayload
+  ): Promise<SendEmailResult> => {
+    const { subject, html } = customCommissionConfirmationTemplate(payload);
+    return emailService.send({
+      to: payload.email,
+      subject,
+      html,
+    });
+  },
+
+  /**
+   * Helper to notify configured admin emails of a new custom commission request.
+   */
+  sendAdminCustomCommissionNotification: async (
+    payload: CustomCommissionEmailPayload
+  ): Promise<SendEmailResult | null> => {
+    const rawAdmins = process.env.ADMIN_NOTIFICATION_EMAILS;
+    if (!rawAdmins) return null;
+
+    const recipients = rawAdmins
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean);
+    if (recipients.length === 0) return null;
+
+    const { subject, html } = customCommissionAdminNotificationTemplate(payload);
+    return emailService.send({
+      to: recipients,
       subject,
       html,
     });

@@ -11,6 +11,7 @@ export const AdminBreadcrumbs: React.FC = () => {
   const pathNames: Record<string, string> = {
     admin: 'Dashboard',
     orders: 'Orders',
+    'custom-commissions': 'Custom Commissions',
     customers: 'Customers',
     products: 'Products',
     inventory: 'Inventory',

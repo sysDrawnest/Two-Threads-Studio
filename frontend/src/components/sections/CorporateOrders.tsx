@@ -53,7 +53,7 @@ export default function CorporateBulkOrders() {
             </div>
             <div className="flex-shrink-0">
               <Link
-                to="/contact"
+                to="/custom-orders?category=corporate"
                 className="inline-flex w-full md:w-auto justify-center items-center gap-2 bg-[#f4ebd9] text-[#1C1C1B] px-8 py-4 md:py-3.5 font-sans text-[10px] tracking-[0.18em] uppercase font-medium hover:bg-white transition-colors duration-200 no-underline"
               >
                 Get a Custom Quote

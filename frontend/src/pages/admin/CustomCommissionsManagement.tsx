@@ -1,0 +1,492 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Eye, Palette, ExternalLink, Save } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { adminService } from '../../services/adminService';
+import {
+  COMMISSION_CATEGORIES,
+  COMMISSION_STATUS_META,
+  CustomCommission,
+  CustomCommissionStatus,
+  getCategoryLabel,
+} from '../../services/customCommissionService';
+import {
+  AdminTable,
+  AdminTableBody,
+  AdminTableCell,
+  AdminTableHead,
+  AdminTableHeader,
+  AdminTableRow,
+  AdminBadge,
+  AdminPagination,
+  AdminSearchBar,
+  AdminFilterBar,
+  AdminSkeleton,
+  AdminEmptyState,
+  AdminDrawer,
+} from '../../components/admin/ui';
+
+const STATUS_FILTER_OPTIONS = [
+  { label: 'All', value: '' },
+  { label: 'Submitted', value: 'SUBMITTED' },
+  { label: 'Under Review', value: 'UNDER_REVIEW' },
+  { label: 'Needs Info', value: 'NEEDS_INFORMATION' },
+  { label: 'Declined', value: 'DECLINED' },
+];
+
+export const CustomCommissionsManagement: React.FC = () => {
+  const [commissions, setCommissions] = useState<CustomCommission[]>([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
+  const [loading, setLoading] = useState(true);
+
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+
+  // Drawer detail state
+  const [selectedCommission, setSelectedCommission] = useState<CustomCommission | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [editStatus, setEditStatus] = useState<CustomCommissionStatus>('SUBMITTED');
+  const [editAdminNotes, setEditAdminNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const fetchCommissions = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res: any = await adminService.listCustomCommissions({
+        page,
+        limit: 15,
+        status: statusFilter || undefined,
+        category: categoryFilter || undefined,
+        search: search || undefined,
+      });
+      const data = res?.data || res;
+      setCommissions(data?.commissions || []);
+      if (data?.pagination) {
+        setPagination(data.pagination);
+      }
+    } catch {
+      toast.error('Failed to load custom commission requests');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, search, statusFilter, categoryFilter]);
+
+  useEffect(() => {
+    fetchCommissions();
+  }, [fetchCommissions]);
+
+  const openDetail = async (id: string) => {
+    setDetailLoading(true);
+    try {
+      const res: any = await adminService.getCustomCommission(id);
+      const commission: CustomCommission = res?.data?.commission || res?.commission;
+      if (commission) {
+        setSelectedCommission(commission);
+        setEditStatus(commission.status);
+        setEditAdminNotes(commission.adminNotes || '');
+      }
+    } catch {
+      toast.error('Failed to load commission details');
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const handleSaveUpdate = async () => {
+    if (!selectedCommission) return;
+    setSaving(true);
+    try {
+      const res: any = await adminService.updateCustomCommission(selectedCommission.id, {
+        status: editStatus,
+        adminNotes: editAdminNotes,
+      });
+      const updated: CustomCommission = res?.data?.commission || res?.commission;
+      if (updated) {
+        setSelectedCommission(updated);
+        setCommissions((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
+      }
+      toast.success('Commission request updated');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update commission request');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-primary-container">
+            Custom Commissions
+          </h1>
+          <p className="text-sm text-on-secondary-container mt-1">
+            Review bespoke commission requests, reference photos, and internal studio notes
+          </p>
+        </div>
+        <div className="text-xs font-mono text-on-secondary-container">
+          Total Requests: <span className="font-semibold text-primary-container">{pagination.total}</span>
+        </div>
+      </div>
+
+      {/* Filters & Table Card */}
+      <div className="rounded-xl border border-outline-variant bg-background overflow-hidden">
+        <div className="flex flex-col gap-4 p-4 border-b border-outline-variant bg-surface-container/30">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <AdminSearchBar
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder="Search by reference, name, email or phone..."
+              className="w-full lg:w-80"
+            />
+
+            {/* Category Dropdown Filter */}
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="admin-cc-category-filter"
+                className="text-sm text-on-secondary-container whitespace-nowrap"
+              >
+                Category:
+              </label>
+              <select
+                id="admin-cc-category-filter"
+                value={categoryFilter}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border border-outline-variant bg-background px-3 py-1.5 text-xs font-medium text-primary-container focus:outline-none focus:ring-1 focus:ring-primary-container"
+              >
+                <option value="">All Categories</option>
+                {COMMISSION_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <AdminFilterBar
+            label="Status"
+            options={STATUS_FILTER_OPTIONS}
+            value={statusFilter}
+            onChange={(v) => {
+              setStatusFilter(v);
+              setPage(1);
+            }}
+          />
+        </div>
+
+        {loading ? (
+          <div className="p-4">
+            <AdminSkeleton className="h-80 w-full" />
+          </div>
+        ) : commissions.length === 0 ? (
+          <AdminEmptyState
+            icon={Palette}
+            title="No custom commissions found"
+            description={
+              search || statusFilter || categoryFilter
+                ? 'Try adjusting your search or filter selections.'
+                : 'Bespoke commission requests submitted by customers will appear here.'
+            }
+          />
+        ) : (
+          <>
+            <AdminTable>
+              <AdminTableHeader>
+                <AdminTableRow>
+                  <AdminTableHead>Reference</AdminTableHead>
+                  <AdminTableHead>Customer</AdminTableHead>
+                  <AdminTableHead>Category</AdminTableHead>
+                  <AdminTableHead>Submitted</AdminTableHead>
+                  <AdminTableHead>Status</AdminTableHead>
+                  <AdminTableHead className="text-right">Action</AdminTableHead>
+                </AdminTableRow>
+              </AdminTableHeader>
+              <AdminTableBody>
+                {commissions.map((item) => {
+                  const statusMeta = COMMISSION_STATUS_META[item.status] || {
+                    label: item.status,
+                    badgeVariant: 'default' as const,
+                  };
+                  return (
+                    <AdminTableRow key={item.id}>
+                      <AdminTableCell className="font-mono font-semibold text-primary-container">
+                        {item.referenceNumber}
+                      </AdminTableCell>
+                      <AdminTableCell>
+                        <div className="font-medium text-primary-container">{item.fullName}</div>
+                        <div className="text-xs text-on-secondary-container">{item.email}</div>
+                      </AdminTableCell>
+                      <AdminTableCell>
+                        <span className="text-xs font-medium text-primary-container">
+                          {item.categoryLabel || getCategoryLabel(item.category)}
+                        </span>
+                      </AdminTableCell>
+                      <AdminTableCell>
+                        {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </AdminTableCell>
+                      <AdminTableCell>
+                        <AdminBadge variant={statusMeta.badgeVariant}>
+                          {statusMeta.label}
+                        </AdminBadge>
+                      </AdminTableCell>
+                      <AdminTableCell className="text-right">
+                        <button
+                          type="button"
+                          onClick={() => openDetail(item.id)}
+                          disabled={detailLoading}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant px-3 py-1.5 text-xs font-medium text-primary-container hover:bg-surface-container transition-colors cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Review
+                        </button>
+                      </AdminTableCell>
+                    </AdminTableRow>
+                  );
+                })}
+              </AdminTableBody>
+            </AdminTable>
+
+            <AdminPagination
+              currentPage={pagination.page}
+              totalPages={pagination.totalPages}
+              onPageChange={(nextPage) => setPage(nextPage)}
+            />
+          </>
+        )}
+      </div>
+
+      {/* Detail Drawer */}
+      <AdminDrawer
+        isOpen={Boolean(selectedCommission)}
+        onClose={() => setSelectedCommission(null)}
+        title={
+          selectedCommission
+            ? `Commission ${selectedCommission.referenceNumber}`
+            : 'Commission Details'
+        }
+        size="lg"
+        footer={
+          selectedCommission && (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedCommission(null)}
+                className="px-4 py-2 rounded-lg border border-outline-variant text-xs font-medium text-on-secondary-container hover:bg-surface-container cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveUpdate}
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#ab5a46] text-white text-xs font-medium uppercase tracking-wider hover:bg-[#83382a] disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          )
+        }
+      >
+        {selectedCommission && (
+          <div className="space-y-6 text-sm">
+            {/* Status & Dates */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-outline-variant">
+              <div className="flex items-center gap-2">
+                <AdminBadge
+                  variant={COMMISSION_STATUS_META[selectedCommission.status]?.badgeVariant || 'default'}
+                >
+                  {COMMISSION_STATUS_META[selectedCommission.status]?.label || selectedCommission.status}
+                </AdminBadge>
+                {selectedCommission.userId && (
+                  <AdminBadge variant="sage">Registered Account</AdminBadge>
+                )}
+              </div>
+              <span className="text-xs text-on-secondary-container">
+                Submitted{' '}
+                {new Date(selectedCommission.createdAt).toLocaleString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            </div>
+
+            {/* Customer Contact Info */}
+            <div className="rounded-lg border border-outline-variant bg-surface-container/30 p-4 space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-on-secondary-container">
+                Customer Contact
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span className="block text-on-secondary-container">Name</span>
+                  <span className="font-medium text-primary-container">{selectedCommission.fullName}</span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Email</span>
+                  <span className="font-medium text-primary-container break-all">{selectedCommission.email}</span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Phone</span>
+                  <span className="font-medium text-primary-container">{selectedCommission.phone}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Requested Specifications */}
+            <div className="rounded-lg border border-outline-variant bg-surface-container/20 p-4 space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-on-secondary-container">
+                Requested Specifications
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="block text-on-secondary-container">Category</span>
+                  <span className="font-medium text-primary-container">
+                    {selectedCommission.categoryLabel || getCategoryLabel(selectedCommission.category)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Quantity</span>
+                  <span className="font-medium text-primary-container">{selectedCommission.quantity}</span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Dimensions / Size</span>
+                  <span className="font-medium text-primary-container">{selectedCommission.dimensions}</span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Colour Palette</span>
+                  <span className="font-medium text-primary-container">{selectedCommission.colorPalette}</span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Budget Range</span>
+                  <span className="font-medium text-primary-container">
+                    {selectedCommission.budgetRange || 'Not specified'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">Desired Completion Date</span>
+                  <span className="font-medium text-primary-container">
+                    {selectedCommission.desiredCompletionDate
+                      ? new Date(selectedCommission.desiredCompletionDate).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : 'Flexible'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Customer Description */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-on-secondary-container">
+                Customer Brief
+              </h3>
+              <div className="rounded-lg border border-outline-variant bg-surface-container/10 p-4 text-xs sm:text-sm text-primary-container leading-relaxed whitespace-pre-line">
+                {selectedCommission.description}
+              </div>
+            </div>
+
+            {/* Reference Image Previews */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-on-secondary-container">
+                Reference Images ({selectedCommission.referenceImages?.length || 0})
+              </h3>
+              {!selectedCommission.referenceImages || selectedCommission.referenceImages.length === 0 ? (
+                <p className="text-xs text-on-secondary-container italic">
+                  No reference images attached.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {selectedCommission.referenceImages.map((img, idx) => (
+                    <a
+                      key={`${img.filename}-${idx}`}
+                      href={img.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative aspect-square rounded-lg overflow-hidden border border-outline-variant bg-surface-container"
+                    >
+                      <img
+                        src={img.url}
+                        alt={`Reference ${idx + 1}`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs gap-1">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Open
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Admin Controls: Status + Internal Notes */}
+            <div className="rounded-lg border border-[#ab5a46]/40 bg-[#fef8f3] dark:bg-[#1e1610] p-4 space-y-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#ab5a46]">
+                Studio Review Controls (Admin Only)
+              </h3>
+
+              <div>
+                <label
+                  htmlFor="admin-cc-status"
+                  className="block text-xs font-medium text-primary-container mb-1.5"
+                >
+                  Commission Status
+                </label>
+                <select
+                  id="admin-cc-status"
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as CustomCommissionStatus)}
+                  className="w-full rounded-lg border border-outline-variant bg-background px-3 py-2 text-sm text-primary-container focus:outline-none focus:ring-1 focus:ring-[#ab5a46]"
+                >
+                  <option value="SUBMITTED">Submitted</option>
+                  <option value="UNDER_REVIEW">Under Review</option>
+                  <option value="NEEDS_INFORMATION">Needs Information</option>
+                  <option value="DECLINED">Declined</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="admin-cc-notes"
+                  className="block text-xs font-medium text-primary-container mb-1.5"
+                >
+                  Internal Studio Notes (Not visible to customer)
+                </label>
+                <textarea
+                  id="admin-cc-notes"
+                  rows={4}
+                  value={editAdminNotes}
+                  onChange={(e) => setEditAdminNotes(e.target.value)}
+                  placeholder="Add internal review notes, feasibility checks, or follow-up details..."
+                  className="w-full rounded-lg border border-outline-variant bg-background px-3 py-2 text-xs sm:text-sm text-primary-container focus:outline-none focus:ring-1 focus:ring-[#ab5a46]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </AdminDrawer>
+    </div>
+  );
+};
+
+export default CustomCommissionsManagement;

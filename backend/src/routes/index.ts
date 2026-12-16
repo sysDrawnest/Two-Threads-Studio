@@ -52,6 +52,12 @@ import { riskRoutes, adminRiskRoutes } from './risk.routes';
 router.use('/risk',       riskRoutes);
 router.use('/admin/risk', adminRiskRoutes);
 
+// Custom Commissions (Phase 1)
+import { publicCustomCommissionRouter, adminCustomCommissionRouter } from './customCommission.routes';
+
+router.use('/custom-commissions',       publicCustomCommissionRouter);
+router.use('/admin/custom-commissions', adminCustomCommissionRouter);
+
 // Phase 6A — Admin Commerce Platform
 import adminRoutes from './admin.routes';
 import devRoutes from './dev.routes';

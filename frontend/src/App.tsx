@@ -53,6 +53,7 @@ const Sustainability = lazy(() => import('./pages/Sustainability'));
 const Artisans = lazy(() => import('./pages/Artisans'));
 const Gallery = lazy(() => import('./pages/Gallery'));
 const Contact = lazy(() => import('./pages/Contact'));
+const CustomOrders = lazy(() => import('./pages/CustomOrders'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
 const Account = lazy(() => import('./pages/Account'));
 const Checkout = lazy(() => import('./pages/Checkout'));
@@ -92,6 +93,7 @@ const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then(modu
 const CouponsManagement = lazy(() => import('./pages/admin/CouponsManagement').then(module => ({ default: module.CouponsManagement })));
 const CouponForm = lazy(() => import('./pages/admin/CouponForm').then(module => ({ default: module.CouponForm })));
 const CMSDashboard = lazy(() => import('./pages/admin/CMSDashboard').then(module => ({ default: module.CMSDashboard })));
+const CustomCommissionsManagement = lazy(() => import('./pages/admin/CustomCommissionsManagement').then(module => ({ default: module.CustomCommissionsManagement })));
 
 
 import RequireAuth from './components/auth/RequireAuth';
@@ -121,6 +123,7 @@ const StorefrontRoutes = () => {
         <Route path="/artisans" element={<Artisans />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/custom-orders" element={<CustomOrders />} />
 
         {/* Protected Customer Routes */}
         <Route element={<RequireAuth />}>
@@ -204,6 +207,7 @@ const AdminRoutes: React.FC = () => (
         <Route path="coupons/new" element={<CouponForm />} />
         <Route path="coupons/edit/:id" element={<CouponForm />} />
         <Route path="cms" element={<CMSDashboard />} />
+        <Route path="custom-commissions" element={<CustomCommissionsManagement />} />
       </Route>
 
     </Route>

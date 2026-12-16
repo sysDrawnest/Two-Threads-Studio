@@ -18,7 +18,8 @@ import {
   Tags,
   Percent,
   RotateCcw,
-  LayoutTemplate
+  LayoutTemplate,
+  Palette
 } from 'lucide-react';
 import { cn } from '../ui/AdminBadge';
 import { useAuth } from '../../../context/AuthContext';
@@ -46,6 +47,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose, isC
       label: 'Commerce',
       items: [
         { name: 'Orders', href: '/admin/orders', icon: ShoppingBag },
+        { name: 'Custom Commissions', href: '/admin/custom-commissions', icon: Palette },
         { name: 'Returns', href: '/admin/returns', icon: RotateCcw },
         { name: 'Products', href: '/admin/products', icon: Package },
         { name: 'Categories', href: '/admin/categories', icon: Tags },

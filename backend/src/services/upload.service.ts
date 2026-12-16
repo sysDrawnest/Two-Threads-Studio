@@ -32,17 +32,64 @@ export interface UploadResult {
 }
 
 /**
+ * Validates that a file buffer starts with genuine raster image magic bytes.
+ * Prevents spoofed MIME types or disguised HTML/SVG/executable payloads.
+ */
+export function isValidImageMagicBytes(buffer: Buffer, mimetype: string): boolean {
+  if (!buffer || buffer.length < 12) return false;
+
+  // JPEG: FF D8 FF
+  if (mimetype === 'image/jpeg' || mimetype === 'image/jpg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (mimetype === 'image/png') {
+    return (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+  // GIF: GIF87a or GIF89a
+  if (mimetype === 'image/gif') {
+    const header = buffer.subarray(0, 6).toString('ascii');
+    return header === 'GIF87a' || header === 'GIF89a';
+  }
+  // WEBP: RIFF....WEBP
+  if (mimetype === 'image/webp') {
+    return (
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  // AVIF: ....ftypavif / ....ftypavis / ....ftypmif1
+  if (mimetype === 'image/avif') {
+    const ftyp = buffer.subarray(4, 8).toString('ascii');
+    const brand = buffer.subarray(8, 12).toString('ascii');
+    return ftyp === 'ftyp' && (brand === 'avif' || brand === 'avis' || brand === 'mif1');
+  }
+
+  return false;
+}
+
+/**
  * Saves a file to local storage (public/uploads/).
  * Used as primary storage when Cloudinary is not configured, or as a fallback when it fails.
  */
-async function saveToLocalStorage(file: Express.Multer.File): Promise<UploadResult> {
+async function saveToLocalStorage(file: Express.Multer.File, prefix = 'prod'): Promise<UploadResult> {
   const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
 
   const ext = path.extname(file.originalname) || '.jpg';
-  const filename = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 8)}${ext}`;
+  const safeExt = /^[.a-zA-Z0-9]+$/.test(ext) ? ext.toLowerCase() : '.jpg';
+  const filename = `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}${safeExt}`;
   const filePath = path.join(uploadsDir, filename);
 
   await fs.promises.writeFile(filePath, file.buffer);
@@ -74,7 +121,12 @@ export const uploadService = {
     };
   },
 
-  uploadFile: async (file: Express.Multer.File): Promise<UploadResult> => {
+  uploadFile: async (
+    file: Express.Multer.File,
+    folder: string = 'two-threads-studio/products'
+  ): Promise<UploadResult> => {
+    const localPrefix = folder.includes('commissions') ? 'comm' : 'prod';
+
     if (isCloudinaryConfigured) {
       try {
         const result = await new Promise<UploadResult>((resolve, reject) => {
@@ -89,8 +141,8 @@ export const uploadService = {
 
           const stream = cloudinary.uploader.upload_stream(
             {
-              folder: 'two-threads-studio/products',
-              resource_type: 'auto',
+              folder,
+              resource_type: folder.includes('commissions') ? 'image' : 'auto',
             },
             (error, cloudResult) => {
               clearTimeout(timeoutId);
@@ -145,7 +197,7 @@ export const uploadService = {
         // If it's a timeout/connectivity error, fall back gracefully to local storage
         if (err instanceof AppError && (err.code === 'UPLOAD_TIMEOUT' || err.statusCode === 504)) {
           logger.warn('[UploadService] Cloudinary timed out — falling back to local storage');
-          return saveToLocalStorage(file);
+          return saveToLocalStorage(file, localPrefix);
         }
         // Re-throw other AppErrors directly
         if (err instanceof AppError) throw err;
@@ -159,6 +211,6 @@ export const uploadService = {
     }
 
     // Local storage (no Cloudinary configured)
-    return saveToLocalStorage(file);
+    return saveToLocalStorage(file, localPrefix);
   },
 };

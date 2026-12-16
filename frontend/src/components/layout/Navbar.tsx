@@ -172,7 +172,7 @@ const Navbar: React.FC = () => {
 
             {/* Custom Commissions */}
             <Link 
-              to="/our-story#custom-creations" 
+              to="/custom-orders" 
               className="font-sans text-[11px] tracking-[0.2em] text-[#1C1C1B] uppercase hover:text-[#A34A38] py-1 transition-colors font-medium flex items-center gap-1.5"
             >
               Custom Orders
@@ -372,7 +372,7 @@ const Navbar: React.FC = () => {
               </Link>
             )}
             <Link 
-              to="/our-story#custom-creations" 
+              to="/custom-orders" 
               className="font-serif text-3xl leading-tight tracking-wide text-[#1C1C1B] hover:text-[#A34A38] transition-colors flex items-center gap-3"
             >
               Custom Orders

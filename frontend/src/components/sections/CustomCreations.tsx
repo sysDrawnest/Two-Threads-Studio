@@ -87,7 +87,7 @@ export default function CustomCreations() {
         {/* Stamped CTA */}
         <ScrollReveal direction="up" delay={0.4} className="mt-20 relative z-50">
           <Link 
-            to="/shop?type=custom"
+            to="/custom-orders"
             className="font-sans text-[10px] tracking-[0.2em] uppercase bg-[#1C1C1B] text-white px-8 py-3.5 shadow-xl hover:bg-[#A34A38] transition-colors inline-block"
           >
             Commission Yours
@@ -157,7 +157,7 @@ export default function CustomCreations() {
         <div className="absolute bottom-16 left-12 lg:left-16 z-50">
           <ScrollReveal direction="up" delay={0.4}>
             <Link 
-              to="/shop?type=custom"
+              to="/custom-orders"
               className="flex flex-col items-center gap-2 group cursor-pointer"
             >
               <div className="w-16 h-16 rounded-full bg-[#1C1C1B] shadow-xl flex items-center justify-center group-hover:bg-[#A34A38] transition-colors duration-300">

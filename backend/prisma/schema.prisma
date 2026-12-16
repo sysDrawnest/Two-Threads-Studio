@@ -332,8 +332,9 @@ model User {
   orders         Order[]
   customerRisk   CustomerRisk?
   otpVerifications OtpVerification[]
-  returnRequests   ReturnRequest[]
-  importJobs       ImportJob[]
+  returnRequests    ReturnRequest[]
+  importJobs        ImportJob[]
+  customCommissions CustomCommission[]
 
   @@map("users")
 }
@@ -1940,5 +1941,54 @@ model CronJobLock {
   expiresAt DateTime
 
   @@map("cron_job_locks")
+}
+
+// ─────────────────────────────────────────────
+// Custom Commissions (Phase 1)
+// ─────────────────────────────────────────────
+
+enum CustomCommissionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_INFORMATION
+  DECLINED
+}
+
+enum CustomCommissionCategory {
+  EMBROIDERY_ARTWORK
+  PERSONALISED_HOOP
+  TEXTILE_DECOR
+  WEDDING_GIFT
+  CORPORATE_BULK
+  OTHER
+}
+
+model CustomCommission {
+  id                    String                   @id @default(cuid())
+  referenceNumber       String                   @unique
+  userId                String?
+  fullName              String
+  email                 String
+  phone                 String
+  category              CustomCommissionCategory
+  description           String
+  dimensions            String
+  colorPalette          String
+  quantity              Int                      @default(1)
+  budgetRange           String?
+  desiredCompletionDate DateTime?
+  referenceImages       Json                     @default("[]")
+  status                CustomCommissionStatus   @default(SUBMITTED)
+  adminNotes            String?
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@index([category])
+  @@index([createdAt])
+  @@map("custom_commissions")
 }
 
