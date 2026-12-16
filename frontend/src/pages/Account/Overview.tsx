@@ -2,7 +2,7 @@ import React from 'react';
 import { useDashboardSummary } from '../../hooks/useProfile';
 import LoadingSkeleton from './LoadingSkeleton';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 interface OverviewProps {
   setActiveTab?: (tab: string, extraParams?: Record<string, string>) => void;
@@ -95,22 +95,7 @@ export const Overview: React.FC<OverviewProps> = ({ setActiveTab }) => {
         </section>
       )}
 
-      {/* Continue Learning */}
-      <section className="bg-[#ede6de] p-12 md:p-16 text-center space-y-6">
-        <BookOpen className="w-6 h-6 mx-auto text-[#A34A38] opacity-80" />
-        <h2 className="font-serif text-3xl font-light text-[#1C1C1B]">Continue Learning</h2>
-        <p className="font-sans text-sm text-[#5a4a3f] max-w-md mx-auto leading-relaxed">
-          The art of embroidery requires patience. Resume your progress and master the French Knot.
-        </p>
-        <button 
-          onClick={() => setActiveTab?.('learning')}
-          className="inline-flex items-center gap-2 mt-4 font-sans text-xs tracking-widest uppercase text-[#A34A38] hover:text-[#1C1C1B] transition-colors"
-        >
-          Resume Lesson (12 mins) <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </section>
-
-      {/* Recommendations / Inspiration */}
+      {/* Recommendations */}
       {summary.recommendedProducts && summary.recommendedProducts.length > 0 && (
         <section className="space-y-8">
           <div className="text-center mb-12">
