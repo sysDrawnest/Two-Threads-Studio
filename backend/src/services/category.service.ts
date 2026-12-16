@@ -14,6 +14,10 @@ export const categoryService = {
     return categories;
   },
 
+  getAllAdmin: async () => {
+    return categoryRepository.findAllAdmin();
+  },
+
   getBySlug: async (slug: string) => {
     const category = await categoryRepository.findBySlug(slug);
     if (!category) {
@@ -23,9 +27,6 @@ export const categoryService = {
   },
 
   create: async (dto: CreateCategoryDto) => {
-    cacheService.flushByPrefix('categories:');
-    cacheService.flushByPrefix('products:');
-    // Check slug collision
     const slug = generateSlug(dto.name);
     const exists = await categoryRepository.slugExists(slug);
     if (exists) {
@@ -34,15 +35,34 @@ export const categoryService = {
         HTTP_STATUS.CONFLICT
       );
     }
-    return categoryRepository.create(dto);
+
+    if (dto.parentId) {
+      const parent = await categoryRepository.findById(dto.parentId);
+      if (!parent) {
+        throw new AppError('Parent category not found', HTTP_STATUS.NOT_FOUND);
+      }
+    }
+
+    const created = await categoryRepository.create(dto);
+    cacheService.flushByPrefix('categories:');
+    cacheService.flushByPrefix('products:');
+    return created;
   },
 
   update: async (id: string, dto: UpdateCategoryDto) => {
-    cacheService.flushByPrefix('categories:');
-    cacheService.flushByPrefix('products:');
     const existing = await categoryRepository.findById(id);
     if (!existing) {
       throw new AppError('Category not found', HTTP_STATUS.NOT_FOUND);
+    }
+
+    if (dto.parentId !== undefined && dto.parentId !== null) {
+      if (dto.parentId === id) {
+        throw new AppError('A category cannot be its own parent', HTTP_STATUS.BAD_REQUEST);
+      }
+      const parent = await categoryRepository.findById(dto.parentId);
+      if (!parent) {
+        throw new AppError('Parent category not found', HTTP_STATUS.NOT_FOUND);
+      }
     }
 
     // Check slug collision if name changed
@@ -57,12 +77,24 @@ export const categoryService = {
       }
     }
 
-    return categoryRepository.update(id, dto);
+    const updated = await categoryRepository.update(id, dto);
+    cacheService.flushByPrefix('categories:');
+    cacheService.flushByPrefix('products:');
+    return updated;
+  },
+
+  toggleActive: async (id: string) => {
+    const existing = await categoryRepository.findById(id);
+    if (!existing) {
+      throw new AppError('Category not found', HTTP_STATUS.NOT_FOUND);
+    }
+    const updated = await categoryRepository.update(id, { isActive: !existing.isActive });
+    cacheService.flushByPrefix('categories:');
+    cacheService.flushByPrefix('products:');
+    return updated;
   },
 
   delete: async (id: string) => {
-    cacheService.flushByPrefix('categories:');
-    cacheService.flushByPrefix('products:');
     const existing = await categoryRepository.findById(id);
     if (!existing) {
       throw new AppError('Category not found', HTTP_STATUS.NOT_FOUND);
@@ -74,6 +106,9 @@ export const categoryService = {
         HTTP_STATUS.BAD_REQUEST
       );
     }
-    return categoryRepository.delete(id);
+    const deleted = await categoryRepository.delete(id);
+    cacheService.flushByPrefix('categories:');
+    cacheService.flushByPrefix('products:');
+    return deleted;
   },
 };

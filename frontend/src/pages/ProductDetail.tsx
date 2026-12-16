@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import { Product } from '../data/products';
 import { productService } from '../services/productService';
 import { reviewService } from '../services/reviewService';
+import { ATTRIBUTE_KEY_LABELS, DEPARTMENT_LABEL_MAP } from '../config/catalogTaxonomy';
 import { useCartStore } from '../store/cartStore';
 import { useAddToCart } from '../hooks/useCommerce';
 import { ThumbsUp, ThumbsDown, CheckCircle, Star, Image, MessageSquare, Play } from 'lucide-react';
@@ -19,7 +20,13 @@ const ProductDetail: React.FC = () => {
   const addToCartMutation = useAddToCart();
   const setCartOpen = useCartStore(state => state.setCartOpen);
 
-  // Customization States
+  // Variant selection
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
+
+  // Dynamic structured customisation values
+  const [dynamicCustomValues, setDynamicCustomValues] = useState<Record<string, any>>({});
+
+  // Legacy Customization States (kept for backwards compatibility)
   const [hoopFinish, setHoopFinish] = useState<'bamboo' | 'walnut'>('bamboo');
   const [hasEngraving, setHasEngraving] = useState(false);
   const [engravingText, setEngravingText] = useState('');
@@ -55,6 +62,14 @@ const ProductDetail: React.FC = () => {
       .then(data => {
         setProduct(data);
         setActiveImage(0);
+        setDynamicCustomValues({});
+        setHasEngraving(false);
+        setEngravingText('');
+        setHasGiftWrap(false);
+        setGiftMessage('');
+        const activeVariants = (data.variants || []).filter((v) => v.isActive !== false);
+        const defaultVariant = activeVariants.find((v) => v.stockQuantity > 0) || activeVariants[0] || null;
+        setSelectedVariantId(defaultVariant ? defaultVariant.id : null);
 
         // Fetch reviews
         fetchReviews(data.id, 1, 'helpful', false);
@@ -119,58 +134,131 @@ const ProductDetail: React.FC = () => {
     );
   }
 
-  const isHoopProduct = Boolean(
-    product.hasHoop ||
-    product.studioType === 'FINISHED_HOOP' ||
-    (product.isCustomizable && product.studioType === 'EMBROIDERY_KIT') ||
-    (product.isCustomizable && /hoop/i.test(`${product.name} ${product.category || ''} ${(product.materialsIncluded || []).join(' ')}`)) ||
-    (/hoop/i.test(`${product.name}`) && !/handkerchief|fabric|cloth|apparel|accessory|tote|bag|pattern/i.test(`${product.name} ${product.category || ''}`))
+  const activeVariants = useMemo(
+    () => (product.variants || []).filter((v) => v.isActive !== false),
+    [product.variants]
+  );
+  const selectedVariant = useMemo(
+    () => activeVariants.find((v) => v.id === selectedVariantId) || activeVariants[0] || null,
+    [activeVariants, selectedVariantId]
   );
 
-  const allowGiftWrap = product.allowGiftWrap !== false;
-  const hasPersonalization = Boolean(product.isPersonalizable ?? true);
-  const hasAnyCustomization = isHoopProduct || hasPersonalization || allowGiftWrap;
+  const structuredConfig = product.customizationConfig;
+  const hasStructuredCustom = Boolean(
+    structuredConfig?.enabled && Array.isArray(structuredConfig.options) && structuredConfig.options.length > 0
+  );
+  const isCustomEnabled = Boolean(
+    structuredConfig?.enabled || product.isCustomizable || product.isPersonalizable
+  );
+
+  const isHoopProduct = Boolean(
+    !hasStructuredCustom &&
+      isCustomEnabled &&
+      (product.studioType === 'FINISHED_HOOP' ||
+        product.studioType === 'EMBROIDERY_KIT' ||
+        /hoop/i.test(`${product.name} ${product.category || ''}`))
+  );
+
+  const hasLegacyPersonalization = Boolean(!hasStructuredCustom && product.isPersonalizable);
+  const allowGiftWrap = Boolean(
+    isCustomEnabled && (structuredConfig?.allowGiftWrap ?? product.allowGiftWrap !== false)
+  );
+
+  const variantAdjustment = selectedVariant ? Number(selectedVariant.priceAdjustment || 0) : 0;
+
+  // Dynamic structured customisation add-on pricing
+  const structuredAddonPrice = useMemo(() => {
+    if (!hasStructuredCustom || !structuredConfig?.options) return 0;
+    let total = 0;
+    for (const opt of structuredConfig.options) {
+      const val = dynamicCustomValues[opt.id];
+      if (val === undefined || val === null || val === '' || val === false) continue;
+      if (opt.type === 'select' && Array.isArray(opt.choices) && opt.choices.length > 0) {
+        const chosen = opt.choices.find((c) => c.value === val);
+        total += Number(chosen?.price ?? opt.price ?? 0);
+      } else {
+        total += Number(opt.price || 0);
+      }
+    }
+    return total;
+  }, [hasStructuredCustom, structuredConfig, dynamicCustomValues]);
 
   const finishPrice = isHoopProduct && hoopFinish === 'walnut' ? 500 : 0;
-  const engravingPrice = hasPersonalization && hasEngraving ? 500 : 0;
+  const engravingPrice = hasLegacyPersonalization && hasEngraving ? 500 : 0;
   const giftPrice = allowGiftWrap && hasGiftWrap ? 300 : 0;
-  const totalPrice = product.price + finishPrice + engravingPrice + giftPrice;
+  const unitDisplayPrice = product.price + variantAdjustment;
+  const totalPrice = unitDisplayPrice + structuredAddonPrice + finishPrice + engravingPrice + giftPrice;
+
+  const currentStockQty = selectedVariant
+    ? selectedVariant.stockQuantity
+    : (product.stockQuantity ?? 1);
+  const isOutOfStock = currentStockQty <= 0 || product.stock === 'Out of Stock';
+
+  const specEntries = useMemo(() => {
+    const attrs = product.attributes || {};
+    return Object.entries(attrs)
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+      .map(([k, v]) => ({
+        key: k,
+        label: ATTRIBUTE_KEY_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
+        value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v),
+      }));
+  }, [product.attributes]);
+
+  const buildCartPayload = () => {
+    if (hasStructuredCustom && structuredConfig?.options) {
+      for (const opt of structuredConfig.options) {
+        const val = dynamicCustomValues[opt.id];
+        const empty = val === undefined || val === null || val === '' || val === false;
+        if (opt.required && empty) {
+          throw new Error(`Please provide "${opt.label}" before adding to cart.`);
+        }
+      }
+    }
+
+    let customizationPayload: Record<string, any> | null = null;
+    if (isCustomEnabled) {
+      const cleaned: Record<string, any> = {};
+      if (hasStructuredCustom) {
+        Object.entries(dynamicCustomValues).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '' && v !== false) {
+            cleaned[k] = v;
+          }
+        });
+      }
+      if (isHoopProduct && hoopFinish) cleaned.hoopFinish = hoopFinish;
+      if (hasLegacyPersonalization && hasEngraving) cleaned.engravingFont = engravingFont;
+      if (allowGiftWrap && hasGiftWrap && giftMessage.trim()) cleaned.giftMessage = giftMessage.trim();
+      if (Object.keys(cleaned).length > 0) customizationPayload = cleaned;
+    }
+
+    return {
+      productId: product.id,
+      variantId: selectedVariant ? selectedVariant.id : null,
+      quantity: 1,
+      giftWrap: allowGiftWrap ? hasGiftWrap : false,
+      engravingText: hasLegacyPersonalization && hasEngraving && engravingText.trim() ? engravingText.trim() : null,
+      customization: customizationPayload,
+    };
+  };
 
   const handleAddToBag = async () => {
     try {
-      await addToCartMutation.mutateAsync({
-        productId: product.id,
-        quantity: 1,
-        giftWrap: allowGiftWrap ? hasGiftWrap : false,
-        engravingText: hasPersonalization && hasEngraving ? engravingText : null,
-        customization: {
-          ...(isHoopProduct && hoopFinish ? { hoopFinish } : {}),
-          engravingFont: (hasPersonalization && hasEngraving) ? engravingFont : undefined,
-          giftMessage: (allowGiftWrap && hasGiftWrap) ? giftMessage : undefined,
-        },
-      });
+      const payload = buildCartPayload();
+      await addToCartMutation.mutateAsync(payload);
       setCartOpen(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to add item to bag.');
+      toast.error(err.message || 'Failed to add item to bag.');
     }
   };
 
   const handleBuyNow = async () => {
     try {
-      await addToCartMutation.mutateAsync({
-        productId: product.id,
-        quantity: 1,
-        giftWrap: allowGiftWrap ? hasGiftWrap : false,
-        engravingText: hasPersonalization && hasEngraving ? engravingText : null,
-        customization: {
-          ...(isHoopProduct && hoopFinish ? { hoopFinish } : {}),
-          engravingFont: (hasPersonalization && hasEngraving) ? engravingFont : undefined,
-          giftMessage: (allowGiftWrap && hasGiftWrap) ? giftMessage : undefined,
-        },
-      });
+      const payload = buildCartPayload();
+      await addToCartMutation.mutateAsync(payload);
       navigate('/checkout');
     } catch (err: any) {
-      alert(err.message || 'Failed to process Buy Now.');
+      toast.error(err.message || 'Failed to process Buy Now.');
     }
   };
 
@@ -222,53 +310,126 @@ const ProductDetail: React.FC = () => {
 
           {/* Product Info - Mobile First */}
           <div className="flex flex-col order-2 lg:order-1">
-            {/* Collection Badge - Only rendered when collection is assigned */}
-            {product.collection && (
-              <p className="font-sans text-xs tracking-[0.25em] text-[#A34A38] uppercase mb-1.5 md:mb-2 font-medium">
-                {product.collection} Collection
-              </p>
-            )}
+            {/* Department & Category Breadcrumb */}
+            <div className="flex flex-wrap items-center gap-2 font-sans text-[11px] tracking-[0.2em] uppercase text-[#8b6f5c] mb-2">
+              {product.department && product.department !== 'OTHER' && (
+                <>
+                  <Link to={`/shop?department=${product.department}`} className="hover:text-[#A34A38] no-underline text-[#8b6f5c]">
+                    {DEPARTMENT_LABEL_MAP[product.department] || product.department}
+                  </Link>
+                  <span>/</span>
+                </>
+              )}
+              <Link
+                to={product.categorySlug ? `/shop?category=${product.categorySlug}` : '/shop'}
+                className="hover:text-[#A34A38] no-underline text-[#8b6f5c]"
+              >
+                {product.category}
+              </Link>
+              {product.collection && (
+                <>
+                  <span>&bull;</span>
+                  <span className="text-[#A34A38]">{product.collection} Collection</span>
+                </>
+              )}
+            </div>
 
             {/* Product Name */}
             <h1 className="font-serif text-3xl md:text-4xl xl:text-5xl font-light text-[#1C1C1B] mb-2 leading-tight">
               {product.name}
             </h1>
 
-            {/* Price - Mobile Optimized with Compare Price / MRP Display */}
-            <div className="flex items-baseline gap-3 mb-4 md:mb-6">
+            {/* Price & Stock Status */}
+            <div className="flex flex-wrap items-baseline gap-3 mb-4 md:mb-6">
               <p className="font-sans text-2xl md:text-3xl font-semibold text-[#1C1C1B]">
-                ₹{product.price.toLocaleString('en-IN')}
+                ₹{unitDisplayPrice.toLocaleString('en-IN')}
               </p>
-              {product.mrp && product.mrp > product.price && (
+              {product.mrp && product.mrp > unitDisplayPrice && (
                 <>
                   <span className="font-sans text-base md:text-lg text-neutral-400 line-through font-normal">
                     ₹{product.mrp.toLocaleString('en-IN')}
                   </span>
                   <span className="font-sans text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#A34A38]/10 text-[#A34A38] uppercase tracking-wider">
-                    {Math.round(((product.mrp - product.price) / product.mrp) * 100)}% OFF
+                    {Math.round(((product.mrp - unitDisplayPrice) / product.mrp) * 100)}% OFF
                   </span>
                 </>
               )}
+              <span
+                className={`ml-auto font-sans text-[10px] tracking-[0.15em] uppercase px-2.5 py-1 rounded-full font-semibold ${
+                  isOutOfStock
+                    ? 'bg-red-50 text-red-700'
+                    : currentStockQty <= 5
+                      ? 'bg-amber-50 text-amber-800'
+                      : 'bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                {isOutOfStock ? 'Out of Stock' : currentStockQty <= 5 ? `Only ${currentStockQty} left` : 'In Stock'}
+              </span>
             </div>
 
-            {/* Product Meta Info - Mobile Friendly Grid */}
-            <div className="flex flex-col gap-3 border-y border-neutral-200 py-4 md:py-6 mb-4 md:mb-6">
-              <div className="flex justify-between items-center">
-                <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">Difficulty</span>
-                <span className={`font-sans text-[10px] tracking-[0.15em] uppercase px-3 py-1 font-semibold ${product.difficulty === 'Beginner' ? 'bg-green-50 text-green-700' :
-                  product.difficulty === 'Intermediate' ? 'bg-amber-50 text-amber-700' :
-                    'bg-rose-50 text-rose-700'
-                  }`}>
-                  {product.difficulty}
-                </span>
-              </div>
-              {product.estimatedTime !== 'N/A' && (
-                <div className="flex justify-between items-center">
-                  <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">Est. Time</span>
-                  <span className="font-sans text-sm text-[#1C1C1B]">{product.estimatedTime}</span>
+            {/* Variant Selector (Sizes / Colours / Diameters / Finishes) */}
+            {activeVariants.length > 0 && (
+              <div className="border-t border-neutral-200 pt-4 pb-5 mb-4">
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">
+                    Select {selectedVariant?.name || 'Option'}
+                  </span>
+                  {selectedVariant?.sku && (
+                    <span className="font-mono text-[10px] text-neutral-400">SKU: {selectedVariant.sku}</span>
+                  )}
                 </div>
-              )}
-            </div>
+                <div className="flex flex-wrap gap-2">
+                  {activeVariants.map((variant) => {
+                    const isSelected = selectedVariant?.id === variant.id;
+                    const vOut = variant.stockQuantity <= 0;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        disabled={vOut}
+                        onClick={() => setSelectedVariantId(variant.id)}
+                        className={`px-3.5 py-2 border font-sans text-xs tracking-wider transition-all rounded-sm ${
+                          isSelected
+                            ? 'border-[#1C1C1B] bg-[#1C1C1B] text-white font-semibold'
+                            : vOut
+                              ? 'border-neutral-200 text-neutral-300 bg-neutral-50 cursor-not-allowed line-through'
+                              : 'border-neutral-300 bg-white text-[#1C1C1B] hover:border-[#1C1C1B] cursor-pointer'
+                        }`}
+                      >
+                        {variant.value}
+                        {Number(variant.priceAdjustment) !== 0 && (
+                          <span className="ml-1.5 text-[10px] opacity-80">
+                            ({Number(variant.priceAdjustment) > 0 ? '+' : ''}₹{Number(variant.priceAdjustment)})
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Category-Aware Product Specifications */}
+            {(specEntries.length > 0 || product.sku || product.careInstructions) && (
+              <div className="flex flex-col gap-2.5 border-y border-neutral-200 py-4 md:py-5 mb-5">
+                {specEntries.map((spec) => (
+                  <div key={spec.key} className="flex justify-between items-baseline gap-4">
+                    <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">
+                      {spec.label}
+                    </span>
+                    <span className="font-sans text-sm text-[#1C1C1B] text-right">{spec.value}</span>
+                  </div>
+                ))}
+                {(selectedVariant?.sku || product.sku) && (
+                  <div className="flex justify-between items-baseline gap-4">
+                    <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">SKU</span>
+                    <span className="font-mono text-xs text-neutral-600">
+                      {selectedVariant?.sku || product.sku}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Product Overview / Description */}
             {product.description && (
@@ -281,14 +442,83 @@ const ProductDetail: React.FC = () => {
               </div>
             )}
 
-            {/* Customization Options Panel - Mobile Optimized */}
-            {hasAnyCustomization && (
+            {/* Optional Customisation Panel — Strictly shown only when enabled for this product */}
+            {isCustomEnabled && (
               <div className="bg-[#FAF9F7] p-4 md:p-5 lg:p-6 border border-neutral-200/60 rounded-sm mb-4 md:mb-6 flex flex-col gap-4 md:gap-5">
                 <h3 className="font-serif text-lg md:text-xl text-[#1C1C1B] border-b border-neutral-200 pb-2">
-                  {isHoopProduct ? 'Bespoke Customizations' : allowGiftWrap ? 'Bespoke Add-ons & Gifting' : 'Bespoke Personalization'}
+                  Optional Personalisation &amp; Customisation
                 </h3>
 
-                {/* Wood Finish Selector - Only for Hoop Products */}
+                {/* Structured Configurable Options */}
+                {hasStructuredCustom &&
+                  structuredConfig!.options!.map((opt) => (
+                    <div key={opt.id}>
+                      <label className="block font-sans text-xs uppercase tracking-wider text-neutral-600 mb-1.5 font-medium">
+                        {opt.label} {opt.required ? <span className="text-[#A34A38]">*</span> : null}
+                        {opt.price > 0 && opt.type !== 'select' && (
+                          <span className="ml-2 text-[10px] text-neutral-500 font-normal">
+                            (+₹{opt.price.toLocaleString('en-IN')})
+                          </span>
+                        )}
+                      </label>
+
+                      {opt.type === 'select' && Array.isArray(opt.choices) ? (
+                        <select
+                          value={dynamicCustomValues[opt.id] || ''}
+                          onChange={(e) =>
+                            setDynamicCustomValues((prev) => ({ ...prev, [opt.id]: e.target.value }))
+                          }
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans bg-white focus:outline-none focus:border-[#A34A38] rounded-sm"
+                        >
+                          <option value="">Select {opt.label}...</option>
+                          {opt.choices.map((ch) => (
+                            <option key={ch.value} value={ch.value}>
+                              {ch.label}
+                              {ch.price > 0 ? ` (+₹${ch.price})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      ) : opt.type === 'checkbox' ? (
+                        <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(dynamicCustomValues[opt.id])}
+                            onChange={(e) =>
+                              setDynamicCustomValues((prev) => ({ ...prev, [opt.id]: e.target.checked }))
+                            }
+                            className="rounded border-neutral-300 text-[#A34A38]"
+                          />
+                          <span>
+                            Add {opt.label} {opt.price > 0 ? `(+₹${opt.price})` : ''}
+                          </span>
+                        </label>
+                      ) : opt.type === 'textarea' ? (
+                        <textarea
+                          maxLength={opt.maxLength || 200}
+                          rows={2}
+                          value={dynamicCustomValues[opt.id] || ''}
+                          onChange={(e) =>
+                            setDynamicCustomValues((prev) => ({ ...prev, [opt.id]: e.target.value }))
+                          }
+                          placeholder={opt.placeholder || `Enter ${opt.label.toLowerCase()}...`}
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans bg-white focus:outline-none focus:border-[#A34A38] rounded-sm"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          maxLength={opt.maxLength || 30}
+                          value={dynamicCustomValues[opt.id] || ''}
+                          onChange={(e) =>
+                            setDynamicCustomValues((prev) => ({ ...prev, [opt.id]: e.target.value }))
+                          }
+                          placeholder={opt.placeholder || `Enter ${opt.label.toLowerCase()}...`}
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans bg-white focus:outline-none focus:border-[#A34A38] rounded-sm"
+                        />
+                      )}
+                    </div>
+                  ))}
+
+                {/* Legacy Hoop Finish Selector (only for legacy hoop/embroidery customizable items) */}
                 {isHoopProduct && (
                   <div>
                     <label className="block font-sans text-xs uppercase tracking-wider text-neutral-500 mb-2">
@@ -298,20 +528,22 @@ const ProductDetail: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setHoopFinish('bamboo')}
-                        className={`py-2.5 px-3 md:px-4 font-sans text-xs tracking-wider uppercase border transition-all cursor-pointer ${hoopFinish === 'bamboo'
-                          ? 'border-[#1C1C1B] bg-[#1C1C1B] text-white'
-                          : 'border-neutral-200 text-neutral-600 bg-white hover:border-neutral-400'
-                          }`}
+                        className={`py-2.5 px-3 font-sans text-xs tracking-wider uppercase border transition-all cursor-pointer ${
+                          hoopFinish === 'bamboo'
+                            ? 'border-[#1C1C1B] bg-[#1C1C1B] text-white'
+                            : 'border-neutral-200 text-neutral-600 bg-white'
+                        }`}
                       >
                         Bamboo Hoop
                       </button>
                       <button
                         type="button"
                         onClick={() => setHoopFinish('walnut')}
-                        className={`py-2.5 px-3 md:px-4 font-sans text-xs tracking-wider uppercase border transition-all cursor-pointer ${hoopFinish === 'walnut'
-                          ? 'border-[#1C1C1B] bg-[#1C1C1B] text-white'
-                          : 'border-neutral-200 text-neutral-600 bg-white hover:border-neutral-400'
-                          }`}
+                        className={`py-2.5 px-3 font-sans text-xs tracking-wider uppercase border transition-all cursor-pointer ${
+                          hoopFinish === 'walnut'
+                            ? 'border-[#1C1C1B] bg-[#1C1C1B] text-white'
+                            : 'border-neutral-200 text-neutral-600 bg-white'
+                        }`}
                       >
                         Walnut Hoop +₹500
                       </button>
@@ -319,56 +551,45 @@ const ProductDetail: React.FC = () => {
                   </div>
                 )}
 
-                {/* Engraving - Mobile Optimized */}
-                {hasPersonalization && (
+                {/* Legacy Engraved Brass Plate */}
+                {hasLegacyPersonalization && (
                   <div>
                     <label className="flex items-start gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={hasEngraving}
                         onChange={(e) => setHasEngraving(e.target.checked)}
-                        className="mt-1 rounded border-neutral-300 text-[#A34A38] focus:ring-[#A34A38] focus:ring-1"
+                        className="mt-1 rounded border-neutral-300 text-[#A34A38]"
                       />
                       <span className="font-sans text-xs uppercase tracking-wider text-neutral-600 font-medium leading-tight">
                         Add Engraved Brass Plate <span className="block text-[10px] text-neutral-400 font-normal">+ ₹500</span>
                       </span>
                     </label>
-
                     {hasEngraving && (
-                      <div className="mt-3 p-3 md:p-4 bg-white border border-neutral-200/50 rounded-sm flex flex-col gap-3">
-                        <div>
-                          <label className="block font-sans text-[10px] tracking-wider uppercase text-neutral-400 mb-1">
-                            Engraving text (max 25 chars)
-                          </label>
-                          <input
-                            type="text"
-                            maxLength={25}
-                            value={engravingText}
-                            onChange={(e) => setEngravingText(e.target.value)}
-                            placeholder="e.g. J.H. 2026"
-                            className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans focus:outline-none focus:border-[#A34A38] rounded-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-sans text-[10px] tracking-wider uppercase text-neutral-400 mb-1">
-                            Typography Font
-                          </label>
-                          <select
-                            value={engravingFont}
-                            onChange={(e) => setEngravingFont(e.target.value as any)}
-                            className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans focus:outline-none focus:border-[#A34A38] rounded-sm bg-white"
-                          >
-                            <option value="serif">Elegant Serif</option>
-                            <option value="sans">Modern Minimalist</option>
-                            <option value="script">Artisanal Script</option>
-                          </select>
-                        </div>
+                      <div className="mt-3 p-3 bg-white border border-neutral-200/50 rounded-sm flex flex-col gap-3">
+                        <input
+                          type="text"
+                          maxLength={25}
+                          value={engravingText}
+                          onChange={(e) => setEngravingText(e.target.value)}
+                          placeholder="Engraving text (e.g. J.H. 2026)"
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans rounded-sm"
+                        />
+                        <select
+                          value={engravingFont}
+                          onChange={(e) => setEngravingFont(e.target.value as any)}
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans bg-white rounded-sm"
+                        >
+                          <option value="serif">Elegant Serif</option>
+                          <option value="sans">Modern Minimalist</option>
+                          <option value="script">Artisanal Script</option>
+                        </select>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Gift Packaging - Mobile Optimized (Only shown when allowGiftWrap is true) */}
+                {/* Gift Packaging (only when enabled alongside customisation) */}
                 {allowGiftWrap && (
                   <div>
                     <label className="flex items-start gap-2 cursor-pointer">
@@ -376,23 +597,19 @@ const ProductDetail: React.FC = () => {
                         type="checkbox"
                         checked={hasGiftWrap}
                         onChange={(e) => setHasGiftWrap(e.target.checked)}
-                        className="mt-1 rounded border-neutral-300 text-[#A34A38] focus:ring-[#A34A38] focus:ring-1"
+                        className="mt-1 rounded border-neutral-300 text-[#A34A38]"
                       />
                       <span className="font-sans text-xs uppercase tracking-wider text-neutral-600 font-medium leading-tight">
                         Luxury Gift Packaging <span className="block text-[10px] text-neutral-400 font-normal">+ ₹300</span>
                       </span>
                     </label>
-
                     {hasGiftWrap && (
-                      <div className="mt-3 p-3 md:p-4 bg-white border border-neutral-200/50 rounded-sm">
-                        <label className="block font-sans text-[10px] tracking-wider uppercase text-neutral-400 mb-1">
-                          Gift Message
-                        </label>
+                      <div className="mt-3 p-3 bg-white border border-neutral-200/50 rounded-sm">
                         <textarea
                           value={giftMessage}
                           onChange={(e) => setGiftMessage(e.target.value)}
-                          placeholder="Write your note..."
-                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans focus:outline-none focus:border-[#A34A38] rounded-sm"
+                          placeholder="Write your gift note..."
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans rounded-sm"
                           rows={2}
                         />
                       </div>
@@ -400,28 +617,16 @@ const ProductDetail: React.FC = () => {
                   </div>
                 )}
 
-                {/* Price Summary - Mobile Optimized */}
+                {/* Price Summary */}
                 <div className="border-t border-neutral-200 pt-3 flex flex-col gap-1.5 text-xs text-neutral-600">
                   <div className="flex justify-between">
-                    <span>Base Price</span>
-                    <span>₹{product.price.toLocaleString('en-IN')}</span>
+                    <span>Item Price</span>
+                    <span>₹{unitDisplayPrice.toLocaleString('en-IN')}</span>
                   </div>
-                  {isHoopProduct && hoopFinish === 'walnut' && (
+                  {(structuredAddonPrice + finishPrice + engravingPrice + giftPrice) > 0 && (
                     <div className="flex justify-between">
-                      <span>Walnut Hoop</span>
-                      <span>+ ₹500</span>
-                    </div>
-                  )}
-                  {hasPersonalization && hasEngraving && (
-                    <div className="flex justify-between">
-                      <span>Engraved Plate</span>
-                      <span>+ ₹500</span>
-                    </div>
-                  )}
-                  {allowGiftWrap && hasGiftWrap && (
-                    <div className="flex justify-between">
-                      <span>Gift Packaging</span>
-                      <span>+ ₹300</span>
+                      <span>Customisation Add-ons</span>
+                      <span>+ ₹{(structuredAddonPrice + finishPrice + engravingPrice + giftPrice).toLocaleString('en-IN')}</span>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-neutral-200 pt-2 font-semibold text-sm text-[#1C1C1B]">
@@ -432,19 +637,21 @@ const ProductDetail: React.FC = () => {
               </div>
             )}
 
-            {/* Add to Cart & Buy Now Dual Action Buttons */}
+            {/* Add to Cart & Buy Now */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 type="button"
+                disabled={isOutOfStock || addToCartMutation.isPending}
                 onClick={handleAddToBag}
-                className="flex-1 bg-white text-[#1C1C1B] border border-[#1C1C1B] py-4 md:py-4.5 font-sans text-xs tracking-[0.2em] uppercase cursor-pointer hover:bg-neutral-100 transition-all font-semibold shadow-sm text-center"
+                className="flex-1 bg-white text-[#1C1C1B] border border-[#1C1C1B] py-4 font-sans text-xs tracking-[0.2em] uppercase cursor-pointer hover:bg-neutral-100 transition-all font-semibold shadow-sm text-center disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Add to Cart
+                {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
               </button>
               <button
                 type="button"
+                disabled={isOutOfStock || addToCartMutation.isPending}
                 onClick={handleBuyNow}
-                className="flex-1 bg-[#1C1C1B] text-[#FAF9F7] border border-[#1C1C1B] py-4 md:py-4.5 font-sans text-xs tracking-[0.2em] uppercase cursor-pointer hover:bg-neutral-800 transition-all font-semibold shadow-md text-center"
+                className="flex-1 bg-[#1C1C1B] text-[#FAF9F7] border border-[#1C1C1B] py-4 font-sans text-xs tracking-[0.2em] uppercase cursor-pointer hover:bg-neutral-800 transition-all font-semibold shadow-md text-center disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Buy Now
               </button>
@@ -467,27 +674,33 @@ const ProductDetail: React.FC = () => {
         </section>
       )}
 
-      {/* Materials & Details - Mobile Optimized */}
+      {/* Materials / Care & Details */}
       <section className="py-16 md:py-20 lg:py-24 px-4 sm:px-6 md:px-16 bg-inverse-on-surface">
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">
           <div>
-            <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-6 md:mb-8 border-b border-neutral-200 pb-3 md:pb-4">
-              What's Included
-            </h3>
             {product.materialsIncluded && product.materialsIncluded.length > 0 ? (
-              <ul className="list-none p-0 flex flex-col gap-3 md:gap-4">
-                {product.materialsIncluded.map((mat, i) => (
-                  <li key={i} className="flex gap-3 md:gap-4 items-start font-sans text-sm text-[#5a4a3f]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38] mt-2 flex-shrink-0" />
-                    <span className="leading-relaxed">{mat}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="font-sans text-sm text-neutral-500 italic">
-                Studio-grade artisan craftsmanship and sustainable presentation packaging included.
-              </p>
-            )}
+              <>
+                <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-6 md:mb-8 border-b border-neutral-200 pb-3 md:pb-4">
+                  What&apos;s Included
+                </h3>
+                <ul className="list-none p-0 flex flex-col gap-3 md:gap-4 mb-8">
+                  {product.materialsIncluded.map((mat, i) => (
+                    <li key={i} className="flex gap-3 md:gap-4 items-start font-sans text-sm text-[#5a4a3f]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38] mt-2 flex-shrink-0" />
+                      <span className="leading-relaxed">{mat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
+            <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-6 border-b border-neutral-200 pb-3 md:pb-4">
+              Craft &amp; Care
+            </h3>
+            <p className="font-sans text-sm text-[#5a4a3f] leading-loose">
+              {product.careInstructions ||
+                'Crafted in small batches by studio artisans. Follow the enclosed garment or textile care guide to preserve colour, texture, and finish.'}
+            </p>
           </div>
           <div>
             <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-6 md:mb-8 border-b border-neutral-200 pb-3 md:pb-4">

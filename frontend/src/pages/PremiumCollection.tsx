@@ -318,24 +318,28 @@ export default function PremiumCollection() {
     }
   };
 
-  // Fetch catalog products or fallback
+  // Fetch catalog products for Men / Women department or fallback
   useEffect(() => {
     let isMounted = true;
-    productService.getProducts({ limit: 30 })
-      .then((res) => {
+    const targetDept = collectionKey === 'menswear' ? 'MEN' : 'WOMEN';
+
+    Promise.all([
+      productService.getProducts({ department: targetDept, limit: 50 }).catch(() => ({ products: [], total: 0 })),
+      productService.getProducts({ limit: 50 }).catch(() => ({ products: [], total: 0 })),
+    ])
+      .then(([deptRes, allRes]) => {
         if (!isMounted) return;
-        if (res.products && res.products.length > 0) {
-          const matching = res.products.filter((p) => {
-            const str = (p.name + ' ' + (p.collection || '') + ' ' + (p.productCategory || '') + ' ' + (p.category || '')).toLowerCase();
-            if (collectionKey === 'menswear') {
-              return str.includes('men') || str.includes('shirt') || str.includes('jacket') || str.includes('trouser') || str.includes('cap');
-            }
-            return str.includes('women') || str.includes('dress') || str.includes('crochet') || str.includes('handbag') || str.includes('top') || str.includes('bikini');
-          });
-          setProducts(matching.length > 0 ? matching : config.fallbackProducts);
-        } else {
-          setProducts(config.fallbackProducts);
-        }
+        const deptProducts = deptRes.products || [];
+        const keywordMatches = (allRes.products || []).filter((p) => {
+          if (deptProducts.some((dp) => dp.id === p.id)) return false;
+          const str = (p.name + ' ' + (p.collection || '') + ' ' + (p.productCategory || '') + ' ' + (p.category || '')).toLowerCase();
+          if (collectionKey === 'menswear') {
+            return (p.department || '').toUpperCase() === 'MEN' || str.includes('men') || str.includes('shirt') || str.includes('kurta') || str.includes('jacket');
+          }
+          return (p.department || '').toUpperCase() === 'WOMEN' || str.includes('women') || str.includes('dress') || str.includes('crochet') || str.includes('handbag') || str.includes('bikini');
+        });
+        const combined = [...deptProducts, ...keywordMatches];
+        setProducts(combined.length > 0 ? combined : config.fallbackProducts);
       })
       .catch(() => {
         if (isMounted) setProducts(config.fallbackProducts);
@@ -367,7 +371,7 @@ export default function PremiumCollection() {
   const otherCollectionKey = collectionKey === 'menswear' ? 'womenswear' : 'menswear';
   const otherConfig = COLLECTION_CONFIGS[otherCollectionKey];
 
-  const categories = ['ALL', 'Crochet', 'Embroidery', 'Linen', 'Home Decor'];
+  const categories = ['ALL', ...Array.from(new Set(activeProducts.map((p) => p.category).filter(Boolean)))];
 
   return (
     <PageContainer disablePadding={true}>

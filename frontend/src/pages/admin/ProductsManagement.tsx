@@ -4,6 +4,7 @@ import { Package, Edit, Plus, Trash2, Upload, Download } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { adminService } from '../../services/adminService';
+import { CATALOG_DEPARTMENTS, DEPARTMENT_LABEL_MAP } from '../../config/catalogTaxonomy';
 import ProductImportModal, { getCatalogExportUrl } from '../../components/admin/ProductImportModal';
 import {
   AdminTable,
@@ -24,14 +25,29 @@ export const ProductsManagement: React.FC = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [department, setDepartment] = useState('');
+  const [categoryId, setCategoryId] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const queryClient = useQueryClient();
 
+  const { data: catResponse } = useQuery({
+    queryKey: ['admin-categories'],
+    queryFn: () => adminService.listCategoriesAdmin(),
+    staleTime: 0,
+  });
+  const categories = catResponse?.categories || [];
+
   const { data: response, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-products', { page, search, status }],
+    queryKey: ['admin-products', { page, search, status, department, categoryId }],
     queryFn: async () => {
-      const res = await adminService.listProducts({ page, limit: 15, search, status });
-      console.log('[ProductsManagement] Fetched products response:', res);
+      const res = await adminService.listProducts({
+        page,
+        limit: 15,
+        search,
+        status: status || undefined,
+        department: department || undefined,
+        category: categoryId || undefined,
+      });
       return res;
     },
     staleTime: 0,
@@ -91,19 +107,43 @@ export const ProductsManagement: React.FC = () => {
         </div>
 
         <div className="rounded-xl border border-outline-variant bg-background overflow-hidden">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-b border-outline-variant bg-surface-container/30">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 p-4 border-b border-outline-variant bg-surface-container/30">
             <AdminSearchBar
               value={search}
               onChange={(v) => { setSearch(v); setPage(1); }}
-              placeholder="Search products by name or SKU..."
-              className="w-full sm:w-80"
+              placeholder="Search products by name, SKU, or type..."
+              className="w-full lg:w-72"
             />
-            <AdminFilterBar
-              label="Status"
-              options={statusOptions}
-              value={status}
-              onChange={(v) => { setStatus(v); setPage(1); }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={department}
+                onChange={(e) => { setDepartment(e.target.value); setPage(1); }}
+                className="rounded-md border border-outline-variant bg-white dark:bg-[#1a1613] px-3 py-1.5 text-xs font-medium text-primary-container outline-none"
+              >
+                <option value="">All Departments</option>
+                {CATALOG_DEPARTMENTS.map((d) => (
+                  <option key={d.value} value={d.value}>{d.shortLabel}</option>
+                ))}
+              </select>
+              <select
+                value={categoryId}
+                onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}
+                className="rounded-md border border-outline-variant bg-white dark:bg-[#1a1613] px-3 py-1.5 text-xs font-medium text-primary-container outline-none"
+              >
+                <option value="">All Categories</option>
+                {categories.map((c: any) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}{c.isActive === false ? ' (Inactive)' : ''}
+                  </option>
+                ))}
+              </select>
+              <AdminFilterBar
+                label="Status"
+                options={statusOptions}
+                value={status}
+                onChange={(v) => { setStatus(v); setPage(1); }}
+              />
+            </div>
           </div>
 
           {isError ? (
@@ -150,7 +190,8 @@ export const ProductsManagement: React.FC = () => {
                   <AdminTableHeader>
                     <AdminTableRow>
                       <AdminTableHead>Product</AdminTableHead>
-                      <AdminTableHead>Category</AdminTableHead>
+                      <AdminTableHead>Department &amp; Category</AdminTableHead>
+                      <AdminTableHead>Variants / Stock</AdminTableHead>
                       <AdminTableHead>Price</AdminTableHead>
                       <AdminTableHead>Status</AdminTableHead>
                       <AdminTableHead className="text-right">Actions</AdminTableHead>
@@ -179,7 +220,26 @@ export const ProductsManagement: React.FC = () => {
                           </div>
                         </AdminTableCell>
                         <AdminTableCell>
-                          {product.category?.name || 'Uncategorized'}
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] uppercase tracking-wider font-semibold text-[#8b6f5c] block">
+                              {DEPARTMENT_LABEL_MAP[product.department || product.category?.department || 'OTHER'] || 'Other'}
+                            </span>
+                            <span className="text-sm text-primary-container">
+                              {product.category?.name || 'Uncategorized'}
+                            </span>
+                          </div>
+                        </AdminTableCell>
+                        <AdminTableCell>
+                          <div className="text-xs">
+                            <span className="font-mono font-medium text-primary-container">
+                              {product.stockQuantity ?? 0} in stock
+                            </span>
+                            {Array.isArray(product.variants) && product.variants.length > 0 && (
+                              <span className="block text-[11px] text-on-secondary-container">
+                                {product.variants.filter((v: any) => v.isActive !== false).length} variant(s)
+                              </span>
+                            )}
+                          </div>
                         </AdminTableCell>
                         <AdminTableCell className="font-medium">
                           ₹{product.price}

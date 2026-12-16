@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Search, User, ShoppingBag, Menu, X, Shield, Heart, ChevronDown, Truck } from 'lucide-react';
 import CartDrawer from './CartDrawer';
 import SearchOverlay from './SearchOverlay';
@@ -7,6 +8,8 @@ import { useCartStore } from '../../store/cartStore';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../hooks/useCommerce';
 import { useFeatures } from '../../hooks/useFeatures';
+import { productService } from '../../services/productService';
+import type { Category } from '../../data/products';
 
 const Navbar: React.FC = () => {
   const { features } = useFeatures();
@@ -44,17 +47,31 @@ const Navbar: React.FC = () => {
     };
   }, [menuOpen]);
 
+  const { data: liveCategoriesData } = useQuery<Category[]>({
+    queryKey: ['categories'],
+    queryFn: () => productService.getCategories(),
+    staleTime: 60 * 1000,
+  });
+  const liveCategories: Category[] = liveCategoriesData || [];
+
   const shopCategories = [
     { name: 'All Products', path: '/shop' },
-    { name: 'Menswear', path: '/collection/menswear' },
-    { name: 'Womenswear', path: '/collection/womenswear' },
-    { name: 'Home Decor', path: '/shop?category=decor' },
-    { name: 'Embroidery Kits', path: '/shop?category=kit' },
-    { name: 'DIY Craft Kits', path: '/shop?category=diy' },
+    { name: "Men's", path: '/shop?department=MEN' },
+    { name: "Women's", path: '/shop?department=WOMEN' },
+    { name: 'Unisex & Kids', path: '/shop?department=UNISEX' },
+    { name: 'Art & Home Décor', path: '/shop?department=ART' },
+    { name: 'Craft Supplies & DIY Kits', path: '/shop?department=CRAFT_SUPPLIES' },
     { isDivider: true },
-    { name: 'Best Sellers', path: '/shop?sort=best_sellers' },
-    { name: 'New Arrivals', path: '/shop?sort=newest' },
-    { name: 'Sale', path: '/shop?sort=sale' },
+    ...(liveCategories.length > 0
+      ? liveCategories.slice(0, 8).map((c: Category) => ({
+          name: c.name,
+          path: `/shop?category=${c.slug}`,
+        }))
+      : [
+          { name: 'Embroidery Kits', path: '/shop?category=embroidery-kits' },
+          { name: 'Lippan Art', path: '/shop?category=lippan-art' },
+          { name: 'Clothing', path: '/shop?category=clothing' },
+        ]),
   ];
 
   const collectionsList: Array<{ name?: string; path?: string; isDivider?: boolean }> = [

@@ -293,6 +293,17 @@ enum MediaType {
   TUTORIAL
 }
 
+enum CatalogDepartment {
+  MEN
+  WOMEN
+  UNISEX
+  KIDS
+  HOME_DECOR
+  ART
+  CRAFT_SUPPLIES
+  OTHER
+}
+
 // ─────────────────────────────────────────────
 // Authentication Models (Phase 2)
 // ─────────────────────────────────────────────
@@ -359,21 +370,29 @@ model RefreshToken {
 // ─────────────────────────────────────────────
 
 model Category {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  image       String?
-  isActive    Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String            @id @default(cuid())
+  name            String
+  slug            String            @unique
+  description     String?
+  image           String?
+  department      CatalogDepartment @default(OTHER)
+  parentId        String?
+  productTypeHint String?
+  attributeSchema Json?
+  isActive        Boolean           @default(true)
+  sortOrder       Int               @default(0)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
+  parent            Category?                  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children          Category[]                 @relation("CategoryHierarchy")
   products          Product[]
   secondaryProducts ProductSecondaryCategory[]
 
   @@index([isActive])
   @@index([sortOrder])
+  @@index([department])
+  @@index([parentId])
   @@map("categories")
 }
 
@@ -428,8 +447,12 @@ model Product {
   difficulty DifficultyLevel?
   
   // Classification
+  department        CatalogDepartment?
+  productType       String?
   studioType        StudioProductType?
   homepageSections  HomepageSection[]
+  attributes        Json?              @default("{}")
+  customizationConfig Json?
 
   // Boolean Labels (replaces single badge enum and featured)
   isFeatured        Boolean   @default(false)
@@ -534,6 +557,8 @@ model Product {
   @@index([status, isNewArrival, createdAt(sort: Desc)])
   @@index([status, isBestSeller, salesCount(sort: Desc)])
   @@index([status, studioType])
+  @@index([department])
+  @@index([productType])
   @@index([salesCount(sort: Desc)])
   @@map("products")
 }
@@ -598,6 +623,7 @@ model ProductVariant {
   productId       String
   name            String
   value           String
+  options         Json?
   sku             String? @unique
   priceAdjustment Decimal @default(0) @db.Decimal(10, 2)
   stockQuantity   Int     @default(0)

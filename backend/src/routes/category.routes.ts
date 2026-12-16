@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { validate } from '../middleware/validate';
-import { requireAuth } from '../middleware/auth.middleware';
-import { requireRole } from '../middleware/auth.middleware';
+import { requireAuth, requireRole } from '../middleware/auth.middleware';
 import {
   listCategories,
+  listCategoriesAdmin,
   getCategoryBySlug,
   createCategory,
   updateCategory,
+  toggleCategory,
   deleteCategory,
 } from '../controllers/category.controller';
 import {
@@ -18,6 +19,14 @@ import { z } from 'zod';
 
 const router = Router();
 
+// ─── Admin Read (must precede /:slug) ──────────────────────────────────────────
+router.get(
+  '/admin',
+  requireAuth,
+  requireRole('ADMIN'),
+  listCategoriesAdmin
+);
+
 // ─── Public ────────────────────────────────────────────────────────────────────
 router.get('/', listCategories);
 
@@ -27,7 +36,7 @@ router.get(
   getCategoryBySlug
 );
 
-// ─── Admin ─────────────────────────────────────────────────────────────────────
+// ─── Admin Mutations ───────────────────────────────────────────────────────────
 router.post(
   '/',
   requireAuth,
@@ -42,6 +51,14 @@ router.put(
   requireRole('ADMIN'),
   validate(updateCategorySchema),
   updateCategory
+);
+
+router.patch(
+  '/:id/toggle',
+  requireAuth,
+  requireRole('ADMIN'),
+  validate(categoryIdParamsSchema),
+  toggleCategory
 );
 
 router.delete(

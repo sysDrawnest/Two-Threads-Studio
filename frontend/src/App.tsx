@@ -85,7 +85,6 @@ const ReturnsManagement = lazy(() => import('./pages/admin/ReturnsManagement').t
 const OrderDetail = lazy(() => import('./pages/admin/OrderDetail').then(module => ({ default: module.OrderDetail })));
 const CustomersManagement = lazy(() => import('./pages/admin/CustomersManagement').then(module => ({ default: module.CustomersManagement })));
 const CustomerProfile = lazy(() => import('./pages/admin/CustomerProfile').then(module => ({ default: module.CustomerProfile })));
-const TutorialsManagement = lazy(() => import('./pages/admin/TutorialsManagement'));
 const ReviewsManagement = lazy(() => import('./pages/admin/ReviewsManagement').then(module => ({ default: module.ReviewsManagement })));
 const RiskCenter = lazy(() => import('./pages/admin/RiskCenter').then(module => ({ default: module.RiskCenter })));
 const AnalyticsDashboard = lazy(() => import('./pages/admin/AnalyticsDashboard').then(module => ({ default: module.AnalyticsDashboard })));
@@ -198,7 +197,6 @@ const AdminRoutes: React.FC = () => (
         <Route path="orders/:id" element={<OrderDetail />} />
         <Route path="customers" element={<CustomersManagement />} />
         <Route path="customers/:id" element={<CustomerProfile />} />
-        <Route path="tutorials" element={<TutorialsManagement />} />
         <Route path="reviews" element={<ReviewsManagement />} />
         <Route path="risk" element={<RiskCenter />} />
         <Route path="analytics" element={<AnalyticsDashboard />} />

@@ -19,6 +19,11 @@ export const getCategoryBySlug = catchAsync(async (req: Request, res: Response) 
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 
+export const listCategoriesAdmin = catchAsync(async (_req: Request, res: Response) => {
+  const categories = await categoryService.getAllAdmin();
+  return successResponse(res, { categories }, MESSAGES.SUCCESS);
+});
+
 export const createCategory = catchAsync(async (req: Request, res: Response) => {
   const category = await categoryService.create(req.body);
   return successResponse(res, { category }, MESSAGES.CREATED, HTTP_STATUS.CREATED);
@@ -26,6 +31,11 @@ export const createCategory = catchAsync(async (req: Request, res: Response) => 
 
 export const updateCategory = catchAsync(async (req: Request, res: Response) => {
   const category = await categoryService.update(String(req.params.id), req.body);
+  return successResponse(res, { category }, MESSAGES.UPDATED);
+});
+
+export const toggleCategory = catchAsync(async (req: Request, res: Response) => {
+  const category = await categoryService.toggleActive(String(req.params.id));
   return successResponse(res, { category }, MESSAGES.UPDATED);
 });
 

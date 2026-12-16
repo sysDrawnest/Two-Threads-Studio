@@ -48,6 +48,19 @@ function flattenTags(tags: Array<{ tag: { id: string; name: string; slug: string
   return tags.map(t => t.tag);
 }
 
+function formatProductOutput<T extends { tags: any[]; _count: any; department?: any; category?: any }>(
+  product: T,
+  extras: Record<string, any> = {}
+) {
+  return {
+    ...product,
+    department: product.department || product.category?.department || 'OTHER',
+    tags: flattenTags(product.tags),
+    ...extras,
+    _count: undefined,
+  };
+}
+
 // ─── Product Service ──────────────────────────────────────────────────────────
 
 export const productService = {
@@ -58,12 +71,9 @@ export const productService = {
     const { products, total } = await productRepository.findMany(query);
     const totalPages = Math.ceil(total / query.limit);
 
-    const formattedProducts = products.map(p => ({
-      ...p,
-      tags: flattenTags(p.tags),
-      reviewCount: p._count.reviews,
-      _count: undefined,
-    }));
+    const formattedProducts = products.map((p) =>
+      formatProductOutput(p, { reviewCount: p._count.reviews })
+    );
 
     return {
       products: formattedProducts,
@@ -80,11 +90,11 @@ export const productService = {
       throw new AppError('Product not found', HTTP_STATUS.NOT_FOUND);
     }
     const averageRating = computeAverageRating(product.reviews);
-    return {
-      ...product,
-      tags: flattenTags(product.tags),
-      averageRating, reviewCount: product._count.reviews, wishlistCount: product._count.wishlist, _count: undefined,
-    };
+    return formatProductOutput(product, {
+      averageRating,
+      reviewCount: product._count.reviews,
+      wishlistCount: product._count.wishlist,
+    });
   },
 
   // ─── Admin List & Detail ───
@@ -93,12 +103,9 @@ export const productService = {
     const { products, total } = await productRepository.findManyAdmin(query);
     const totalPages = Math.ceil(total / query.limit);
 
-    const formattedProducts = products.map(p => ({
-      ...p,
-      tags: flattenTags(p.tags),
-      reviewCount: p._count.reviews,
-      _count: undefined,
-    }));
+    const formattedProducts = products.map((p) =>
+      formatProductOutput(p, { reviewCount: p._count.reviews })
+    );
 
     return {
       products: formattedProducts,
@@ -115,11 +122,11 @@ export const productService = {
       throw new AppError('Product not found', HTTP_STATUS.NOT_FOUND);
     }
     const averageRating = computeAverageRating(product.reviews);
-    return {
-      ...product,
-      tags: flattenTags(product.tags),
-      averageRating, reviewCount: product._count.reviews, wishlistCount: product._count.wishlist, _count: undefined,
-    };
+    return formatProductOutput(product, {
+      averageRating,
+      reviewCount: product._count.reviews,
+      wishlistCount: product._count.wishlist,
+    });
   },
 
   // ─── Homepage Helpers ───
@@ -181,22 +188,34 @@ export const productService = {
   createProduct: async (dto: CreateProductDto) => {
     const category = await categoryRepository.findById(dto.categoryId);
     if (!category) throw new AppError('Category not found', HTTP_STATUS.NOT_FOUND);
+    if (!category.isActive) {
+      throw new AppError(
+        `Category "${category.name}" is inactive and cannot be assigned to a new product.`,
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
 
     if (dto.collectionId) {
       const collection = await collectionRepository.findById(dto.collectionId);
       if (!collection) throw new AppError('Specified Collection not found', HTTP_STATUS.NOT_FOUND);
     }
 
+    const enrichedDto: CreateProductDto = {
+      ...dto,
+      department: dto.department ?? category.department,
+      productType: dto.productType ?? category.productTypeHint ?? undefined,
+    };
+
     const slug = await uniqueSlug(dto.name);
-    const product = await productRepository.create({ slug, dto, categoryId: dto.categoryId });
+    const product = await productRepository.create({ slug, dto: enrichedDto, categoryId: dto.categoryId });
     clearHomepageCache();
 
     const averageRating = computeAverageRating(product.reviews);
-    return {
-      ...product,
-      tags: flattenTags(product.tags),
-      averageRating, reviewCount: product._count.reviews, wishlistCount: product._count.wishlist, _count: undefined,
-    };
+    return formatProductOutput(product, {
+      averageRating,
+      reviewCount: product._count.reviews,
+      wishlistCount: product._count.wishlist,
+    });
   },
 
   updateProduct: async (id: string, dto: UpdateProductDto) => {
@@ -206,6 +225,12 @@ export const productService = {
     if (dto.categoryId && dto.categoryId !== existing.categoryId) {
       const category = await categoryRepository.findById(dto.categoryId);
       if (!category) throw new AppError('Category not found', HTTP_STATUS.NOT_FOUND);
+      if (!category.isActive) {
+        throw new AppError(
+          `Category "${category.name}" is inactive and cannot be assigned.`,
+          HTTP_STATUS.BAD_REQUEST
+        );
+      }
     }
 
     if (dto.collectionId && dto.collectionId !== existing.collectionId) {
@@ -225,15 +250,15 @@ export const productService = {
     if (dto.additionalCollectionIds) {
       await productRepository.updateAdditionalCollections(id, dto.additionalCollectionIds);
     }
-    
+
     clearHomepageCache();
 
     const averageRating = computeAverageRating(product.reviews);
-    return {
-      ...product,
-      tags: flattenTags(product.tags),
-      averageRating, reviewCount: product._count.reviews, wishlistCount: product._count.wishlist, _count: undefined,
-    };
+    return formatProductOutput(product, {
+      averageRating,
+      reviewCount: product._count.reviews,
+      wishlistCount: product._count.wishlist,
+    });
   },
 
   deleteProduct: async (id: string) => {
@@ -307,8 +332,14 @@ export const productService = {
       stockQuantity: opts?.withInventory ? original.stockQuantity : 0,
       lowStockThreshold: original.lowStockThreshold,
       trackInventory: original.trackInventory,
-      difficulty: original.difficulty || undefined,
+      department: original.department || undefined,
+      productType: original.productType || undefined,
+      attributes: (original.attributes as Record<string, any>) || undefined,
+      customizationConfig: (original.customizationConfig as any) || undefined,
       studioType: original.studioType || undefined,
+      isCustomizable: original.isCustomizable,
+      isPersonalizable: original.isPersonalizable,
+      allowGiftWrap: original.allowGiftWrap,
       isHandmade: original.isHandmade,
       // Default to false for copied labels
       isFeatured: false, isBestSeller: false, isNewArrival: false,

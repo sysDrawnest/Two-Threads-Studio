@@ -73,36 +73,71 @@ const CartItem: React.FC<CartItemProps> = ({ item }) => {
               <span className="font-sans text-sm font-semibold text-[#1C1C1B] ml-4 whitespace-nowrap">₹{item.totalPrice.toLocaleString()}</span>
             </div>
             
-            {/* Customization Badges */}
-            {(hoopFinish || engravingText || giftWrap) && (
-              <div className="mt-2 text-[11px] text-neutral-500 flex flex-col gap-0.5 font-mono">
-                {hoopFinish && (
-                  <p className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
-                    <span>Hoop Finish: <span className="font-medium text-[#1C1C1B] capitalize">{hoopFinish}</span></span>
-                  </p>
-                )}
-                {engravingText && (
-                  <p className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
-                    <span>Engraving: <span className="font-medium text-[#1C1C1B]">"{engravingText}"</span></span>
-                  </p>
-                )}
-                {giftWrap && (
-                  <p className="flex items-center gap-1.5 text-[#A34A38] font-medium font-sans">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
-                    <span>Luxury Gift Wrap Added</span>
-                  </p>
-                )}
-              </div>
-            )}
-            
-            <button 
-              onClick={() => setShowCustomization(!showCustomization)}
-              className="font-sans text-[10px] uppercase tracking-widest text-[#A34A38] hover:text-[#83382a] underline bg-transparent border-none cursor-pointer mt-2 text-left p-0"
-            >
-              {showCustomization ? 'Cancel Customization' : 'Edit Customization / Gift'}
-            </button>
+              {/* Dynamic or Legacy Customization Summary */}
+              {Array.isArray(item.customization?._selectedOptions) && item.customization!._selectedOptions.length > 0 ? (
+                <div className="mt-2 text-[11px] text-neutral-500 flex flex-col gap-0.5 font-mono">
+                  {item.customization!._selectedOptions.map((opt: any, i: number) => (
+                    <p key={i} className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
+                      <span>
+                        {opt.label}: <span className="font-medium text-[#1C1C1B]">{opt.value}</span>
+                        {opt.price > 0 ? ` (+₹${opt.price})` : ''}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              ) : (
+                item.customization &&
+                Object.entries(item.customization)
+                  .filter(([k, v]) => !['hoopFinish', 'engravingFont', 'giftMessage', '_selectedOptions'].includes(k) && v)
+                  .length > 0 && (
+                  <div className="mt-2 text-[11px] text-neutral-500 flex flex-col gap-0.5 font-mono">
+                    {Object.entries(item.customization)
+                      .filter(([k, v]) => !['hoopFinish', 'engravingFont', 'giftMessage', '_selectedOptions'].includes(k) && v)
+                      .map(([k, v]) => (
+                        <p key={k} className="flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
+                          <span className="capitalize">
+                            {k.replace(/_/g, ' ')}: <span className="font-medium text-[#1C1C1B]">{String(v)}</span>
+                          </span>
+                        </p>
+                      ))}
+                  </div>
+                )
+              )}
+
+              {/* Legacy Customization Badges */}
+              {(hoopFinish || engravingText || giftWrap) && (
+                <div className="mt-1.5 text-[11px] text-neutral-500 flex flex-col gap-0.5 font-mono">
+                  {hoopFinish && (
+                    <p className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
+                      <span>Hoop Finish: <span className="font-medium text-[#1C1C1B] capitalize">{hoopFinish}</span></span>
+                    </p>
+                  )}
+                  {engravingText && (
+                    <p className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
+                      <span>Engraving: <span className="font-medium text-[#1C1C1B]">"{engravingText}"</span></span>
+                    </p>
+                  )}
+                  {giftWrap && (
+                    <p className="flex items-center gap-1.5 text-[#A34A38] font-medium font-sans">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38]" />
+                      <span>Luxury Gift Wrap Added</span>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {(item.isCustomizable || item.isPersonalizable || item.customizationConfig?.enabled || hoopFinish || engravingText || giftWrap) && (
+                <button
+                  onClick={() => setShowCustomization(!showCustomization)}
+                  className="font-sans text-[10px] uppercase tracking-widest text-[#A34A38] hover:text-[#83382a] underline bg-transparent border-none cursor-pointer mt-2 text-left p-0"
+                >
+                  {showCustomization ? 'Cancel Customization' : 'Edit Customization / Gift'}
+                </button>
+              )}
           </div>
           
           <div className="flex justify-between items-end mt-3">

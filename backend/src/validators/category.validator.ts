@@ -1,12 +1,60 @@
 import { z } from 'zod';
+import { CatalogDepartment } from '@prisma/client';
+
+const optionalTrimmedString = (maxLen: number) =>
+  z.preprocess(
+    (val) => {
+      if (typeof val === 'string') {
+        const trimmed = val.trim();
+        return trimmed === '' ? null : trimmed;
+      }
+      return val;
+    },
+    z.string().max(maxLen).nullable().optional()
+  );
+
+const optionalUrlOrPath = z.preprocess(
+  (val) => {
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      return trimmed === '' ? null : trimmed;
+    }
+    return val;
+  },
+  z
+    .string()
+    .refine(
+      (val) => val.startsWith('/') || /^https?:\/\/.+/i.test(val),
+      { message: 'Image must be a valid URL or path' }
+    )
+    .nullable()
+    .optional()
+);
+
+const attributeFieldSchema = z.object({
+  key: z.string().min(1).max(64).trim(),
+  label: z.string().min(1).max(100).trim(),
+  type: z.enum(['text', 'number', 'select', 'multiselect', 'boolean']).default('text'),
+  options: z.array(z.string().min(1).max(100)).optional(),
+  placeholder: z.string().max(150).optional(),
+  unit: z.string().max(30).optional(),
+  required: z.boolean().optional().default(false),
+});
 
 // ─── Base ─────────────────────────────────────────────────────────────────────
 const categoryBaseSchema = z.object({
-  name:        z.string().min(1, 'Name is required').max(100).trim(),
-  description: z.string().max(500).trim().optional(),
-  image:       z.string().url('Image must be a valid URL').optional(),
-  isActive:    z.boolean().default(true),
-  sortOrder:   z.number().int().nonnegative().default(0),
+  name: z.string().min(1, 'Name is required').max(100).trim(),
+  description: optionalTrimmedString(500),
+  image: optionalUrlOrPath,
+  department: z.nativeEnum(CatalogDepartment).default(CatalogDepartment.OTHER),
+  parentId: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+    z.string().min(1).nullable().optional()
+  ),
+  productTypeHint: optionalTrimmedString(100),
+  attributeSchema: z.array(attributeFieldSchema).nullable().optional(),
+  isActive: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().nonnegative().default(0),
 });
 
 // ─── Create ───────────────────────────────────────────────────────────────────

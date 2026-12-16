@@ -2,7 +2,7 @@ import prisma from '../prisma';
 import { AppError } from '../utils/AppError';
 import { HTTP_STATUS } from '../constants/httpStatus';
 import { Prisma } from '@prisma/client';
-import { calculateCustomizedUnitPrice } from '../utils/pricing';
+import { calculateCustomizedUnitPrice, validateAndNormalizeCustomization } from '../utils/pricing';
 
 export const cartService = {
   /**
@@ -70,6 +70,10 @@ export const cartService = {
                 status: true,
                 trackInventory: true,
                 stockQuantity: true,
+                isCustomizable: true,
+                isPersonalizable: true,
+                allowGiftWrap: true,
+                customizationConfig: true,
                 images: {
                   where: { isPrimary: true },
                   select: { url: true },
@@ -133,6 +137,10 @@ export const cartService = {
         isOutOfStock,
         availableStock,
         trackInventory: item.product.trackInventory,
+        isCustomizable: item.product.isCustomizable,
+        isPersonalizable: item.product.isPersonalizable,
+        allowGiftWrap: item.product.allowGiftWrap,
+        customizationConfig: item.product.customizationConfig,
       };
     });
 
@@ -218,14 +226,28 @@ export const cartService = {
       }
     }
 
-    // 4. Find if item already exists in this cart
-    const existingItem = await client.cartItem.findFirst({
+    // 4. Validate & normalize product-level customisation
+    const validatedCustom = validateAndNormalizeCustomization({
+      product: product as any,
+      customization,
+      engravingText,
+      giftWrap,
+    });
+
+    // Find if an identical item (same product, variant, and customisation) already exists in this cart
+    const candidateItems = await client.cartItem.findMany({
       where: {
         cartId: cart.id,
         productId,
         variantId: variantId || null,
       },
     });
+    const existingItem = candidateItems.find(
+      (ci: any) =>
+        JSON.stringify(ci.customization ?? null) === JSON.stringify(validatedCustom.customization ?? null) &&
+        (ci.engravingText || null) === (validatedCustom.engravingText || null) &&
+        Boolean(ci.giftWrap) === Boolean(validatedCustom.giftWrap)
+    );
 
     const targetQuantity = (existingItem?.quantity || 0) + quantity;
 
@@ -241,9 +263,9 @@ export const cartService = {
     }
 
     // 6. Formulate price snapshot incorporating custom option add-ons
-    const effectiveCustomization = customization !== undefined ? customization : existingItem?.customization;
-    const effectiveGiftWrap = giftWrap !== undefined ? giftWrap : existingItem?.giftWrap;
-    const effectiveEngravingText = engravingText !== undefined ? engravingText : existingItem?.engravingText;
+    const effectiveCustomization = validatedCustom.customization;
+    const effectiveGiftWrap = validatedCustom.giftWrap;
+    const effectiveEngravingText = validatedCustom.engravingText;
 
     const finalPrice = calculateCustomizedUnitPrice({
       basePrice: Number(product.price),
@@ -251,6 +273,7 @@ export const cartService = {
       customization: effectiveCustomization as Record<string, any> | null,
       giftWrap: effectiveGiftWrap,
       engravingText: effectiveEngravingText,
+      product: product as any,
     });
     const primaryImage = product.images[0]?.url || '';
     const sku = variant?.sku || product.sku || '';
@@ -267,9 +290,9 @@ export const cartService = {
           primaryImage,
           sku,
           variantName,
-          customization: customization !== undefined ? customization : undefined,
-          giftWrap: giftWrap ?? undefined,
-          engravingText: engravingText !== undefined ? engravingText : undefined,
+          customization: effectiveCustomization ?? Prisma.DbNull,
+          giftWrap: effectiveGiftWrap,
+          engravingText: effectiveEngravingText,
         },
       });
     } else {
@@ -285,9 +308,9 @@ export const cartService = {
           primaryImage,
           sku,
           variantName,
-          customization: customization || null,
-          giftWrap: giftWrap ?? false,
-          engravingText: engravingText || null,
+          customization: effectiveCustomization ?? Prisma.DbNull,
+          giftWrap: effectiveGiftWrap,
+          engravingText: effectiveEngravingText,
         },
       });
     }
@@ -345,16 +368,20 @@ export const cartService = {
     }
 
     // Dynamic price snapshot refresh incorporating updated customization options
-    const updatedCustomization = customization !== undefined ? customization : cartItem.customization;
-    const updatedGiftWrap = giftWrap !== undefined ? giftWrap : cartItem.giftWrap;
-    const updatedEngravingText = engravingText !== undefined ? engravingText : cartItem.engravingText;
+    const validatedCustom = validateAndNormalizeCustomization({
+      product: cartItem.product as any,
+      customization: customization !== undefined ? customization : (cartItem.customization as Record<string, any> | null),
+      giftWrap: giftWrap !== undefined ? giftWrap : cartItem.giftWrap,
+      engravingText: engravingText !== undefined ? engravingText : cartItem.engravingText,
+    });
 
     const finalPrice = calculateCustomizedUnitPrice({
       basePrice: Number(cartItem.product.price),
       variantAdjustment: cartItem.variant ? Number(cartItem.variant.priceAdjustment) : 0,
-      customization: updatedCustomization as Record<string, any> | null,
-      giftWrap: updatedGiftWrap,
-      engravingText: updatedEngravingText,
+      customization: validatedCustom.customization,
+      giftWrap: validatedCustom.giftWrap,
+      engravingText: validatedCustom.engravingText,
+      product: cartItem.product as any,
     });
 
     return prisma.cartItem.update({
@@ -362,9 +389,9 @@ export const cartService = {
       data: {
         quantity: quantity ?? undefined,
         unitPrice: new Prisma.Decimal(finalPrice.toFixed(2)),
-        customization: customization !== undefined ? customization : undefined,
-        giftWrap: giftWrap ?? undefined,
-        engravingText: engravingText !== undefined ? engravingText : undefined,
+        customization: customization !== undefined ? (validatedCustom.customization ?? Prisma.DbNull) : undefined,
+        giftWrap: giftWrap !== undefined ? validatedCustom.giftWrap : undefined,
+        engravingText: engravingText !== undefined ? validatedCustom.engravingText : undefined,
       },
     });
   },

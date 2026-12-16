@@ -31,6 +31,10 @@ export interface CartItem {
   isOutOfStock: boolean;
   availableStock: number;
   trackInventory: boolean;
+  isCustomizable?: boolean;
+  isPersonalizable?: boolean;
+  allowGiftWrap?: boolean;
+  customizationConfig?: Record<string, any> | null;
 }
 
 export interface Cart {

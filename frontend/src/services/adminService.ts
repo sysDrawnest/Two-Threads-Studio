@@ -367,7 +367,7 @@ export const adminService = {
 
   // ── Categories ────────────────────────────────────────────────────────────
   listCategoriesAdmin: async (): Promise<any> => {
-    const response = await apiClient.get('/categories');
+    const response = await apiClient.get('/categories/admin');
     return response.data;
   },
   createCategory: async (data: any) => {
@@ -376,6 +376,10 @@ export const adminService = {
   },
   updateCategory: async (id: string, data: any) => {
     const response = await apiClient.put(`/categories/${id}`, data);
+    return response.data;
+  },
+  toggleCategoryActive: async (id: string) => {
+    const response = await apiClient.patch(`/categories/${id}/toggle`);
     return response.data;
   },
   deleteCategory: async (id: string) => {

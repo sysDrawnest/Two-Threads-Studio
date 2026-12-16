@@ -169,6 +169,7 @@ export const orderService = {
               customization: item.customization as Record<string, any> | null,
               giftWrap: item.giftWrap,
               engravingText: item.engravingText,
+              product: product as any,
             });
 
         // Increment sales count

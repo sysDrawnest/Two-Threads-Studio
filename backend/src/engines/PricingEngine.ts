@@ -60,6 +60,13 @@ export const pricingEngine = {
     // 1. Fetch Business Settings (Singleton)
     const settings = await prisma.studioSettings.findUnique({
       where: { singleton: true },
+      select: {
+        freeShippingThreshold: true,
+        standardShippingCharge: true,
+        codExtraCharge: true,
+        gstPercent: true,
+        gstMode: true,
+      },
     });
 
     const freeShippingThreshold = Number(settings?.freeShippingThreshold ?? 500);
@@ -79,6 +86,10 @@ export const pricingEngine = {
         status: true,
         categoryId: true,
         collectionId: true,
+        isCustomizable: true,
+        isPersonalizable: true,
+        allowGiftWrap: true,
+        customizationConfig: true,
         variants: {
           select: { id: true, value: true, priceAdjustment: true },
         },
@@ -108,6 +119,7 @@ export const pricingEngine = {
             customization: item.customization as Record<string, any> | null,
             giftWrap: item.giftWrap,
             engravingText: item.engravingText,
+            product: product as any,
           });
 
       const lineTotal = Number((unitPrice * item.quantity).toFixed(2));

@@ -11,11 +11,12 @@ export function mapApiProductToFrontend(apiProd: any): Product {
     ? (typeof apiProd.comparePrice === 'string' ? parseFloat(apiProd.comparePrice) : Number(apiProd.comparePrice))
     : undefined;
 
-  // Map difficulty level capitalization
-  let difficulty: 'Beginner' | 'Intermediate' | 'Advanced' = 'Beginner';
+  // Map legacy difficulty only if present
+  let difficulty: 'Beginner' | 'Intermediate' | 'Advanced' | undefined = undefined;
   if (apiProd.difficulty) {
     const diff = apiProd.difficulty.toLowerCase();
-    if (diff === 'intermediate') difficulty = 'Intermediate';
+    if (diff === 'beginner') difficulty = 'Beginner';
+    else if (diff === 'intermediate') difficulty = 'Intermediate';
     else if (diff === 'advanced') difficulty = 'Advanced';
   }
 
@@ -84,9 +85,11 @@ export function mapApiProductToFrontend(apiProd: any): Product {
   }
 
   // Category and Product Category mappings
-  const categoryName = apiProd.category?.name || 'Kit';
-  
-  // Resolve materials / what's included list
+  const categoryName = apiProd.category?.name || 'Uncategorized';
+  const department = apiProd.department || apiProd.category?.department || 'OTHER';
+  const productType = apiProd.productType || apiProd.category?.productTypeHint || undefined;
+
+  // Resolve explicit materials / what's included list (never invent embroidery bullets for clothing/art)
   let materialsIncluded: string[] = [];
   if (Array.isArray(apiProd.materialsIncluded) && apiProd.materialsIncluded.length > 0) {
     materialsIncluded = apiProd.materialsIncluded.filter((m: any) => typeof m === 'string' && m.trim().length > 0);
@@ -99,50 +102,20 @@ export function mapApiProductToFrontend(apiProd: any): Product {
     materialsIncluded = apiProd.materials.filter((m: any) => typeof m === 'string' && m.trim().length > 0);
   }
 
-  // If empty, provide intelligent craft & packaging fallback based on product type/category
-  if (materialsIncluded.length === 0) {
-    const isHandkerchief = /handkerchief|hankie|scarf|linen/i.test(`${apiProd.name} ${categoryName}`);
-    const isPattern = /pattern|digital/i.test(`${apiProd.name} ${categoryName}`);
-    const isHoop = /hoop/i.test(`${apiProd.name} ${categoryName}`);
-    const isKit = /kit/i.test(`${apiProd.name} ${categoryName}`);
-
-    if (isHandkerchief) {
-      materialsIncluded = [
-        '1x Hand-embroidered 100% fine cotton handkerchief',
-        'Artisan authentication certificate & craft lineage card',
-        'Signature Two Threads protective presentation pouch',
-        'Handcraft textile care & gentle washing guide',
-      ];
-    } else if (isPattern) {
-      materialsIncluded = [
-        'Instant digital high-resolution printable PDF pattern',
-        'Comprehensive DMC embroidery thread color guide',
-        'Illustrated stitch dictionary & technique index',
-        'Beginner-friendly step-by-step assembly instructions',
-      ];
-    } else if (isHoop) {
-      materialsIncluded = [
-        '1x Finished artisan hand-embroidered textile artwork',
-        'Premium natural wooden display hoop (bamboo/walnut finish)',
-        'Felt-backed studio seal finish & hanging loop',
-        'Certificate of authenticity & preservation guide',
-      ];
-    } else if (isKit) {
-      materialsIncluded = [
-        'Pre-printed sustainable cotton fabric canvas',
-        'Full palette of premium DMC stranded cotton embroidery threads',
-        '2x High-grade Japanese embroidery needles & threader',
-        'Detailed full-color printed stitch guidebook',
-      ];
-    } else {
-      materialsIncluded = [
-        '1x Handcrafted artisan creation',
-        'Studio certificate of authenticity',
-        'Eco-friendly protective storage packaging',
-        'Care and handling instruction card',
-      ];
-    }
-  }
+  const variants = Array.isArray(apiProd.variants)
+    ? apiProd.variants
+        .filter((v: any) => v.isActive !== false)
+        .map((v: any) => ({
+          id: v.id,
+          name: v.name,
+          value: v.value,
+          options: v.options || null,
+          sku: v.sku || null,
+          priceAdjustment: Number(v.priceAdjustment || 0),
+          stockQuantity: Number(v.stockQuantity || 0),
+          isActive: v.isActive !== false,
+        }))
+    : [];
 
   return {
     id: apiProd.id,
@@ -150,25 +123,37 @@ export function mapApiProductToFrontend(apiProd: any): Product {
     name: apiProd.name,
     price,
     mrp,
-    category: categoryName as any,
-    productCategory: apiProd.category?.name as any,
+    category: categoryName,
+    categoryId: apiProd.category?.id || apiProd.categoryId,
+    categorySlug: apiProd.category?.slug,
+    categoryParentName: apiProd.category?.parent?.name,
+    categoryParentSlug: apiProd.category?.parent?.slug,
+    department,
+    productType,
+    productCategory: apiProd.category?.name,
     collection: apiProd.collection?.name ? (apiProd.collection.name as any) : undefined,
     difficulty,
     badge,
     images,
     description: apiProd.description || '',
-    story: apiProd.shortDescription || apiProd.description || '',
+    story: apiProd.shortDescription || '',
+    sku: apiProd.sku || null,
+    careInstructions: apiProd.careInstructions || null,
+    attributes: apiProd.attributes && typeof apiProd.attributes === 'object' ? apiProd.attributes : {},
+    variants,
+    customizationConfig: apiProd.customizationConfig || null,
     materialsIncluded,
-    estimatedTime: apiProd.estimatedTime || 'Self-paced',
+    estimatedTime: apiProd.estimatedTime || '',
     reviews,
     rating,
     reviewCount,
     stock,
-    isPersonalizable: apiProd.isPersonalizable || false,
-    isCustomizable: apiProd.isCustomizable || false,
+    stockQuantity: Number(apiProd.stockQuantity ?? 0),
+    isPersonalizable: Boolean(apiProd.isPersonalizable),
+    isCustomizable: Boolean(apiProd.isCustomizable || apiProd.customizationConfig?.enabled),
     allowGiftWrap: apiProd.allowGiftWrap !== false,
     studioType: apiProd.studioType || undefined,
-    hasHoop: Boolean(apiProd.hasHoop || (materialsIncluded && materialsIncluded.some((m: string) => /hoop/i.test(m)))),
+    hasHoop: Boolean(apiProd.hasHoop || apiProd.studioType === 'FINISHED_HOOP'),
     isHandmade: apiProd.isHandmade ?? true,
     isSustainable: apiProd.isSustainable || false,
     hasCouponOffer: apiProd.hasCouponOffer || false,
@@ -182,6 +167,8 @@ export const productService = {
    */
   getProducts: async (filters: {
     category?: string;
+    department?: string;
+    productType?: string;
     collection?: string;
     tag?: string;
     sort?: string;
@@ -192,6 +179,8 @@ export const productService = {
   } = {}): Promise<{ products: Product[]; total: number }> => {
     const params = new URLSearchParams();
     if (filters.category) params.append('category', filters.category);
+    if (filters.department) params.append('department', filters.department);
+    if (filters.productType) params.append('productType', filters.productType);
     if (filters.collection) params.append('collection', filters.collection);
     if (filters.tag) params.append('tag', filters.tag);
     if (filters.sort) params.append('sort', filters.sort);
@@ -287,9 +276,15 @@ export const productService = {
       id: c.id,
       name: c.name,
       slug: c.slug,
+      description: c.description || null,
       image: c.image || '',
+      department: c.department || 'OTHER',
+      parentId: c.parentId || null,
+      parent: c.parent || null,
+      children: c.children || [],
+      productTypeHint: c.productTypeHint || null,
       count: c._count?.products || 0,
-      featured: c.isActive
+      featured: c.isActive,
     }));
   }
 };

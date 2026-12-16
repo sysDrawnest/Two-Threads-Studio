@@ -2,7 +2,8 @@ export enum ProductStatus {
   DRAFT = 'DRAFT',
   ACTIVE = 'ACTIVE',
   HIDDEN = 'HIDDEN',
-  ARCHIVED = 'ARCHIVED'
+  ARCHIVED = 'ARCHIVED',
+  OUT_OF_STOCK = 'OUT_OF_STOCK'
 }
 
 export enum ProductType {
@@ -11,6 +12,17 @@ export enum ProductType {
   SERVICE = 'SERVICE',
   WORKSHOP = 'WORKSHOP',
   BUNDLE = 'BUNDLE'
+}
+
+export enum CatalogDepartment {
+  MEN = 'MEN',
+  WOMEN = 'WOMEN',
+  UNISEX = 'UNISEX',
+  KIDS = 'KIDS',
+  HOME_DECOR = 'HOME_DECOR',
+  ART = 'ART',
+  CRAFT_SUPPLIES = 'CRAFT_SUPPLIES',
+  OTHER = 'OTHER'
 }
 
 export enum StudioProductType {
@@ -45,10 +57,37 @@ export enum MediaType {
   DOCUMENT = 'DOCUMENT'
 }
 
-export enum DifficultyLevel {
-  BEGINNER = 'BEGINNER',
-  INTERMEDIATE = 'INTERMEDIATE',
-  ADVANCED = 'ADVANCED'
+export interface AttributeFieldDefinition {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'select' | 'multiselect' | 'boolean';
+  options?: string[];
+  placeholder?: string;
+  unit?: string;
+  required?: boolean;
+}
+
+export interface CustomizationChoiceConfig {
+  label: string;
+  value: string;
+  price: number;
+}
+
+export interface CustomizationOptionConfig {
+  id: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'checkbox';
+  required?: boolean;
+  price: number;
+  maxLength?: number;
+  placeholder?: string;
+  choices?: CustomizationChoiceConfig[];
+}
+
+export interface ProductCustomizationConfig {
+  enabled: boolean;
+  allowGiftWrap?: boolean;
+  options: CustomizationOptionConfig[];
 }
 
 export interface ProductMedia {
@@ -67,10 +106,11 @@ export interface ProductMedia {
 }
 
 export interface ProductVariant {
-  id: string;
-  productId: string;
+  id?: string;
+  productId?: string;
   name: string;
   value: string;
+  options?: Record<string, string> | null;
   sku?: string | null;
   priceAdjustment: number;
   stockQuantity: number;
@@ -83,6 +123,15 @@ export interface Category {
   slug: string;
   description?: string | null;
   image?: string | null;
+  department: CatalogDepartment;
+  parentId?: string | null;
+  parent?: { id: string; name: string; slug: string; department?: CatalogDepartment } | null;
+  children?: Array<{ id: string; name: string; slug: string; department?: CatalogDepartment; isActive?: boolean }>;
+  productTypeHint?: string | null;
+  attributeSchema?: AttributeFieldDefinition[] | null;
+  isActive?: boolean;
+  sortOrder?: number;
+  _count?: { products: number };
 }
 
 export interface Collection {
@@ -107,22 +156,26 @@ export interface Product {
   description: string;
   sku?: string | null;
   categoryId: string;
+  category?: Category;
   collectionId?: string | null;
-  
+
   price: number;
   comparePrice?: number | null;
   costPrice?: number | null;
-  
+
   stockQuantity: number;
   lowStockThreshold: number;
   trackInventory: boolean;
-  
+
   status: ProductStatus;
   type: ProductType;
-  difficulty?: DifficultyLevel | null;
+  department?: CatalogDepartment | null;
+  productType?: string | null;
+  attributes?: Record<string, any> | null;
+  customizationConfig?: ProductCustomizationConfig | null;
   studioType?: StudioProductType | null;
   homepageSections: HomepageSection[];
-  
+
   isFeatured: boolean;
   isNewArrival: boolean;
   isBestSeller: boolean;
@@ -130,18 +183,18 @@ export interface Product {
   isExclusive: boolean;
   isEcoFriendly: boolean;
   isDigitalDownload: boolean;
-  
+
   publishedAt?: string | null;
   isVisible: boolean;
   sortOrder: number;
-  
+
   subtitle?: string | null;
   productStory?: string | null;
   artisanNotes?: string | null;
   whatsIncluded?: string | null;
   barcode?: string | null;
   searchKeywords: string[];
-  
+
   isHandmade: boolean;
   isSustainable: boolean;
   isCustomizable: boolean;
@@ -151,50 +204,47 @@ export interface Product {
   estimatedProductionDays?: number | null;
   estimatedShippingDays?: number | null;
   estimatedTime?: string | null;
-  
+
   materials: string[];
   materialsIncluded: string[];
   technique?: string | null;
   careInstructions?: string | null;
   origin?: string | null;
-  
+
   weight?: number | null;
   dimensions?: any;
-  
+
   seoTitle?: string | null;
   seoDescription?: string | null;
   seoKeywords?: string | null;
   ogImageUrl?: string | null;
   canonicalUrl?: string | null;
   robotsMeta?: string | null;
-  
+
   allowBackorders: boolean;
   reservedQuantity: number;
   incomingQuantity: number;
-  
+
   taxClass?: string | null;
   hsnCode?: string | null;
   gstPercent?: number | null;
+
   shippingClass?: string | null;
   isFreeShipping: boolean;
   isFragile: boolean;
   packageSize?: string | null;
-  
+
   allowCod: boolean;
   salesCount: number;
-  
+
   createdAt: string;
   updatedAt: string;
 
-  // Relations
-  category?: Category;
-  collection?: Collection | null;
+  images?: ProductMedia[];
   media?: ProductMedia[];
-  images?: any[]; // backward compat
   variants?: ProductVariant[];
   tags?: Tag[];
-  
-  // Computed fields added by service
+
   averageRating?: number | null;
   reviewCount?: number;
   wishlistCount?: number;

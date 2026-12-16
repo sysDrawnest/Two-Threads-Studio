@@ -11,12 +11,13 @@ export default function ShopByCategory() {
   // PERFORMANCE FIX: useQuery with a 10-min staleTime.
   // Categories change infrequently — this eliminates redundant fetches
   // on every re-mount while still reflecting admin changes within 10 min.
-  const { data: fetchedCategories, isLoading } = useQuery({
+  const { data: fetchedCategories } = useQuery({
     queryKey: ['categories'],
     queryFn: (): Promise<Category[]> => productService.getCategories(),
-    staleTime:  10 * 60 * 1000,  // 10 minutes
-    gcTime:     20 * 60 * 1000,  // 20 minutes
-    placeholderData: mockCategories as Category[], // show mock data instantly while loading
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnMount: 'always',
+    placeholderData: mockCategories as Category[],
   });
 
   const categories: Category[] = (fetchedCategories && fetchedCategories.length > 0)
