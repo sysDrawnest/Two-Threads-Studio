@@ -7,7 +7,6 @@ import { useCartStore } from '../store/cartStore';
 import { useAddToCart } from '../hooks/useCommerce';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
 import { ChevronDown, SlidersHorizontal, X, RotateCcw, ShoppingBag, Check } from 'lucide-react';
-import shopBannerImg from '../assets/Handcrafted_embroidery_in_artisa…_2K_202607291522.webp';
 
 export default function Shop() {
   const location = useLocation();
@@ -151,32 +150,17 @@ export default function Shop() {
     <PageContainer>
       <div className="bg-[#FAF9F7] min-h-screen text-[#1C1C1B] pb-12 md:pb-24">
         
-        {/* Curated Storytelling Hero Banner */}
-        <section className="px-4 sm:px-6 md:px-12 lg:px-16 pt-3 sm:pt-6 md:pt-10 pb-6 md:pb-16 max-w-[1400px] mx-auto w-full">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-16 items-center">
-            {/* Left Column: Brand Typography */}
-            <div>
-              <p className="font-sans text-[10px] md:text-xs tracking-[0.25em] text-neutral-500 uppercase">
-                Shop / The Collections
-              </p>
-              <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light text-[#1C1C1B] mt-2 mb-3 md:mb-6 leading-tight">
-                Crafted to Endure.
-              </h1>
-              <p className="font-sans text-sm md:text-base text-neutral-600 leading-relaxed max-w-lg">
-                Every kit, pattern, and canvas represents hours of quiet hand-stitch work, honoring the age-old heritage of slow craft. Designed to build mindfulness and elevate your living space.
-              </p>
-            </div>
-
-            {/* Right Column: Mini-Vignette */}
-            <div className="overflow-hidden rounded-sm shadow-sm h-48 md:h-64 relative bg-[#f2ede4]">
-              <img 
-                src={shopBannerImg} 
-                alt="Handcrafted embroidery in artisan studio" 
-                className="w-full h-full object-cover object-center grayscale-[10%] opacity-90"
-              />
-              <div className="absolute inset-0 bg-[#A34A38]/5 mix-blend-multiply pointer-events-none" />
-            </div>
-          </div>
+        {/* Minimalist Editorial Header */}
+        <section className="px-4 sm:px-6 md:px-12 lg:px-16 pt-8 sm:pt-12 md:pt-16 pb-10 sm:pb-12 md:pb-14 max-w-[1400px] mx-auto w-full text-center">
+          <p className="font-sans text-[10px] sm:text-xs tracking-[0.3em] text-[#8b6f5c] uppercase font-medium mb-3">
+            The Archive
+          </p>
+          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-light text-[#1C1C1B] tracking-tight leading-[1.1] mb-4">
+            Crafted to Endure.
+          </h1>
+          <p className="font-serif italic text-base sm:text-lg text-[#5a4a3f] max-w-xl mx-auto leading-relaxed">
+            Slow-stitched heirlooms and quiet craft kits made to outlast seasons.
+          </p>
         </section>
 
         {/* Sticky Filter & Perspective Bar */}
