@@ -31,7 +31,7 @@ export const WishlistTab: React.FC = () => {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-24">
-        <p className="font-sans text-sm text-[#5a4a3f]">Failed to retrieve your inspiration board.</p>
+        <p className="font-sans text-sm text-[#5a4a3f]">Failed to retrieve your wishlist.</p>
       </div>
     );
   }
@@ -39,7 +39,7 @@ export const WishlistTab: React.FC = () => {
   return (
     <div className="space-y-16 animate-in fade-in duration-700">
       <div className="text-center max-w-2xl mx-auto space-y-4">
-        <h2 className="font-serif text-4xl text-[#1C1C1B]">Your Inspiration</h2>
+        <h2 className="font-serif text-4xl text-[#1C1C1B]">Your Wishlist</h2>
         <p className="font-sans text-sm text-[#5a4a3f] leading-relaxed">
           A curated collection of pieces that caught your eye. Saved here for when you're ready to commission them.
         </p>
