@@ -18,7 +18,7 @@ export const StudioNavigation: React.FC<StudioNavigationProps> = ({
   const tabs = [
     { id: 'overview', label: 'Studio' },
     { id: 'orders', label: 'Orders' },
-    { id: 'wishlist', label: 'Inspiration' },
+    { id: 'wishlist', label: 'Wishlist' },
     ...(features.LEARNING_HUB ? [{ id: 'learning', label: 'Learning' }] : []),
     { id: 'addresses', label: 'Addresses' },
     { id: 'profile', label: 'Profile' },
