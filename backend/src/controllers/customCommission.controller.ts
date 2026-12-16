@@ -33,12 +33,26 @@ export const customCommissionController = {
   }),
 
   adminList: catchAsync(async (req: Request, res: Response) => {
-    const { page, limit, status, category, search } = req.query as any;
+    const {
+      page,
+      limit,
+      status,
+      category,
+      serviceType,
+      fulfilmentMethod,
+      garmentType,
+      textileItemType,
+      search,
+    } = req.query as any;
     const result = await customCommissionService.adminListCommissions({
       page: Number(page) || 1,
       limit: Number(limit) || 20,
       status,
       category,
+      serviceType,
+      fulfilmentMethod,
+      garmentType,
+      textileItemType,
       search,
     });
     return successResponse(res, result, 'Admin commission requests retrieved successfully');

@@ -1,7 +1,7 @@
 import { baseLayout, formatDate } from './_base';
 
-function escapeHtml(value: string): string {
-  return value
+function escapeHtml(value: string | null | undefined): string {
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -9,20 +9,74 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function row(label: string, value: string | number | null | undefined, accent = false): string {
+  if (value === undefined || value === null || value === '') return '';
+  const safeVal = escapeHtml(String(value));
+  return `
+      <div class="order-row">
+        <span class="order-label">${escapeHtml(label)}</span>
+        <span class="order-value${accent ? ' accent' : ''}">${safeVal}</span>
+      </div>`;
+}
+
 export interface CustomCommissionEmailPayload {
   referenceNumber: string;
   fullName: string;
   email: string;
   phone: string;
+  serviceType: 'PERSONALISED_GARMENT' | 'TEXTILE_GIFT_ACCESSORY' | 'DIY_KIT';
+  serviceTypeLabel: string;
+  fulfilmentMethod: 'STUDIO_VISIT' | 'STUDIO_SOURCED_ONLINE' | 'DIY_KIT';
+  fulfilmentMethodLabel: string;
   categoryLabel: string;
   description: string;
-  dimensions: string;
-  colorPalette: string;
+  dimensions?: string | null;
+  colorPalette?: string | null;
   quantity: number;
   budgetRange?: string | null;
   desiredCompletionDate?: Date | string | null;
   referenceImageCount: number;
   createdAt: Date | string;
+
+  // Garment specifics
+  garmentType?: string | null;
+  garmentSize?: string | null;
+  garmentColor?: string | null;
+  fitPreference?: string | null;
+  fabricPreference?: string | null;
+  embroideryStyle?: string | null;
+  embroideryPlacement?: string | null;
+  embroideryDimensions?: string | null;
+  threadColors?: string | null;
+
+  // Textile Gift / Personalisation specifics
+  textileItemType?: string | null;
+  personalisationText?: string | null;
+  giftOccasion?: string | null;
+
+  // DIY Kit specifics
+  diyKitSpecs?: {
+    preferredDesign?: string;
+    hoopSize?: string;
+    colorPalette?: string;
+    skillLevel?: string;
+    additionalRequirements?: string;
+  } | null;
+
+  // Studio visit specifics
+  preferredVisitDate?: Date | string | null;
+  preferredVisitTime?: string | null;
+  visitNotes?: string | null;
+}
+
+function getServiceOpeningMessage(payload: CustomCommissionEmailPayload): string {
+  if (payload.serviceType === 'PERSONALISED_GARMENT') {
+    return 'Thank you for sharing your idea with us. We will review your garment preferences and embroidery requirements and get back to you with the next steps.';
+  }
+  if (payload.serviceType === 'DIY_KIT') {
+    return 'Thank you for your interest in creating something by hand. We will review your preferred kit specifications and contact you shortly.';
+  }
+  return 'Thank you for sharing your personalised textile gift idea with us. We will review your item preferences and embroidery details and get back to you with the next steps.';
 }
 
 export function customCommissionConfirmationTemplate(commission: CustomCommissionEmailPayload): {
@@ -31,66 +85,85 @@ export function customCommissionConfirmationTemplate(commission: CustomCommissio
 } {
   const safeName = escapeHtml(commission.fullName);
   const safeRef = escapeHtml(commission.referenceNumber);
-  const safeCategory = escapeHtml(commission.categoryLabel);
-  const safeDimensions = escapeHtml(commission.dimensions);
-  const safePalette = escapeHtml(commission.colorPalette);
   const safeDescription = escapeHtml(commission.description).replace(/\n/g, '<br/>');
-  const safeBudget = commission.budgetRange ? escapeHtml(commission.budgetRange) : 'Not specified';
+  const openingMessage = getServiceOpeningMessage(commission);
+
   const formattedDesiredDate = commission.desiredCompletionDate
     ? formatDate(commission.desiredCompletionDate)
     : 'Flexible';
 
+  const formattedVisitDate = commission.preferredVisitDate
+    ? formatDate(commission.preferredVisitDate)
+    : null;
+
+  const serviceSpecificRows =
+    commission.serviceType === 'PERSONALISED_GARMENT'
+      ? [
+          row('Garment Type', commission.garmentType),
+          row('Size', commission.garmentSize),
+          row('Preferred Garment Colour', commission.garmentColor),
+          row('Preferred Fit', commission.fitPreference),
+          row('Fabric Preference', commission.fabricPreference),
+          row('Embroidery Style', commission.embroideryStyle),
+          row('Placement', commission.embroideryPlacement),
+          row('Embroidery Size', commission.embroideryDimensions || commission.dimensions),
+          row('Thread Colours', commission.threadColors || commission.colorPalette),
+          row('Name / Initials / Text', commission.personalisationText),
+        ].join('')
+      : commission.serviceType === 'DIY_KIT'
+        ? [
+            row('Preferred Design / Pattern', commission.diyKitSpecs?.preferredDesign),
+            row('Hoop Size', commission.diyKitSpecs?.hoopSize || commission.dimensions),
+            row('Colour Palette', commission.diyKitSpecs?.colorPalette || commission.colorPalette),
+            row('Skill Level', commission.diyKitSpecs?.skillLevel),
+            row('Additional Kit Notes', commission.diyKitSpecs?.additionalRequirements),
+          ].join('')
+        : [
+            row('Textile Item Type', commission.textileItemType || commission.categoryLabel),
+            row('Personalisation Text', commission.personalisationText),
+            row('Embroidery Style', commission.embroideryStyle),
+            row('Preferred Colours', commission.colorPalette),
+            row('Dimensions', commission.dimensions),
+            row('Occasion', commission.giftOccasion),
+          ].join('');
+
+  const visitRows =
+    commission.fulfilmentMethod === 'STUDIO_VISIT'
+      ? [
+          row('Preferred Studio Visit Date', formattedVisitDate),
+          row('Preferred Visit Time', commission.preferredVisitTime),
+          row('Visit Notes', commission.visitNotes),
+        ].join('')
+      : '';
+
+  const reviewNotice =
+    commission.serviceType === 'DIY_KIT'
+      ? 'This submission is a DIY kit enquiry for our studio to review — not yet a confirmed order. We will review your kit specifications and share a quotation before you commit.'
+      : 'This submission is a commission request for studio review, not yet a confirmed order. Garment availability and design feasibility must be reviewed first, and a personalised quotation will be provided before you commit.';
+
   const content = `
-    <p class="section-label">Bespoke Commission Request Received</p>
+    <p class="section-label">${escapeHtml(commission.serviceTypeLabel)} Request Received</p>
     <h1 class="title">Thank You, ${safeName}</h1>
-    <p class="text">
-      We have received your bespoke commission request with care. Each custom piece at Two Threads Studio begins as a quiet conversation — our studio team will review your notes and reference inspirations personally before sharing a tailored quotation and timeline.
-    </p>
+    <p class="text">${escapeHtml(openingMessage)}</p>
 
     <div class="order-box" style="border-left: 3px solid #A34A38;">
       <p class="section-label" style="color:#A34A38;margin-bottom:6px;">Please Note</p>
       <p class="text" style="margin-bottom:0;color:#1C1C1B;">
-        <strong>This submission is a request for review</strong>, not an accepted order or confirmed quotation. No payment has been charged, and production begins only after you approve a personalised studio quotation.
+        ${escapeHtml(reviewNotice)}
       </p>
     </div>
 
     <div class="order-box">
-      <div class="order-row">
-        <span class="order-label">Commission Reference</span>
-        <span class="order-value accent">${safeRef}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Submitted On</span>
-        <span class="order-value">${formatDate(commission.createdAt)}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Category</span>
-        <span class="order-value">${safeCategory}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Quantity</span>
-        <span class="order-value">${commission.quantity}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Preferred Dimensions</span>
-        <span class="order-value">${safeDimensions}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Colour Palette</span>
-        <span class="order-value">${safePalette}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Budget Range</span>
-        <span class="order-value">${safeBudget}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Desired Completion Date</span>
-        <span class="order-value">${formattedDesiredDate}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Reference Images Attached</span>
-        <span class="order-value">${commission.referenceImageCount}</span>
-      </div>
+      ${row('Commission Reference', commission.referenceNumber, true)}
+      ${row('Submitted On', formatDate(commission.createdAt))}
+      ${row('Service', commission.serviceTypeLabel)}
+      ${row('Fulfilment Preference', commission.fulfilmentMethodLabel)}
+      ${row('Quantity', commission.quantity)}
+      ${serviceSpecificRows}
+      ${visitRows}
+      ${row('Budget Range', commission.budgetRange || 'Not specified')}
+      ${row('Desired Completion Date', formattedDesiredDate)}
+      ${row('Reference Images Attached', commission.referenceImageCount)}
     </div>
 
     <div class="divider"></div>
@@ -107,7 +180,7 @@ export function customCommissionConfirmationTemplate(commission: CustomCommissio
   `;
 
   return {
-    subject: `Commission Request Received — ${commission.referenceNumber} | Two Threads Studio`,
+    subject: `${commission.serviceTypeLabel} Request Received — ${commission.referenceNumber} | Two Threads Studio`,
     html: baseLayout(`Commission Request — ${safeRef}`, content),
   };
 }
@@ -117,48 +190,24 @@ export function customCommissionAdminNotificationTemplate(commission: CustomComm
   html: string;
 } {
   const safeRef = escapeHtml(commission.referenceNumber);
-  const safeName = escapeHtml(commission.fullName);
-  const safeEmail = escapeHtml(commission.email);
-  const safePhone = escapeHtml(commission.phone);
-  const safeCategory = escapeHtml(commission.categoryLabel);
   const safeDescription = escapeHtml(commission.description).replace(/\n/g, '<br/>');
-
   const adminUrl = `${process.env.ADMIN_FRONTEND_URL || process.env.FRONTEND_URL || 'http://localhost:3000'}/admin/custom-commissions`;
 
   const content = `
     <p class="section-label">New Studio Inquiry</p>
-    <h1 class="title">New Custom Commission Request</h1>
-    <p class="text">A customer has submitted a bespoke commission request for studio review.</p>
+    <h1 class="title">New ${escapeHtml(commission.serviceTypeLabel)} Request</h1>
+    <p class="text">A customer has submitted a custom commission request for studio review.</p>
 
     <div class="order-box">
-      <div class="order-row">
-        <span class="order-label">Reference</span>
-        <span class="order-value accent">${safeRef}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Customer</span>
-        <span class="order-value">${safeName}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Email</span>
-        <span class="order-value">${safeEmail}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Phone</span>
-        <span class="order-value">${safePhone}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Category</span>
-        <span class="order-value">${safeCategory}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Quantity</span>
-        <span class="order-value">${commission.quantity}</span>
-      </div>
-      <div class="order-row">
-        <span class="order-label">Reference Images</span>
-        <span class="order-value">${commission.referenceImageCount}</span>
-      </div>
+      ${row('Reference', commission.referenceNumber, true)}
+      ${row('Customer', commission.fullName)}
+      ${row('Email', commission.email)}
+      ${row('Phone', commission.phone)}
+      ${row('Service Type', commission.serviceTypeLabel)}
+      ${row('Fulfilment Method', commission.fulfilmentMethodLabel)}
+      ${row('Garment / Item', commission.garmentType || commission.textileItemType || commission.diyKitSpecs?.preferredDesign)}
+      ${row('Quantity', commission.quantity)}
+      ${row('Reference Images', commission.referenceImageCount)}
     </div>
 
     <p class="section-label">Customer Brief</p>
@@ -168,7 +217,7 @@ export function customCommissionAdminNotificationTemplate(commission: CustomComm
   `;
 
   return {
-    subject: `[Custom Commission] ${commission.referenceNumber} — ${commission.categoryLabel}`,
+    subject: `[Custom Commission] ${commission.referenceNumber} — ${commission.serviceTypeLabel}`,
     html: baseLayout(`New Commission ${safeRef}`, content),
   };
 }

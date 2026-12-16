@@ -537,6 +537,10 @@ export const adminService = {
     limit?: number;
     status?: string;
     category?: string;
+    serviceType?: string;
+    fulfilmentMethod?: string;
+    garmentType?: string;
+    textileItemType?: string;
     search?: string;
   }) => apiClient.get('/admin/custom-commissions', { params }),
 
@@ -545,7 +549,14 @@ export const adminService = {
 
   updateCustomCommission: async (
     id: string,
-    data: { status?: string; adminNotes?: string | null }
+    data: {
+      status?: string;
+      adminNotes?: string | null;
+      garmentSourcingStatus?: string | null;
+      sourcingNotes?: string | null;
+      supplierDetails?: string | null;
+      estimatedGarmentCost?: number | null;
+    }
   ) => apiClient.patch(`/admin/custom-commissions/${id}`, data),
 };
 

@@ -4,6 +4,8 @@ import {
   CustomCommission,
   CustomCommissionCategory,
   CustomCommissionStatus,
+  CustomFulfilmentMethod,
+  CustomServiceType,
   Prisma,
 } from '@prisma/client';
 import { AppError } from '../utils/AppError';
@@ -21,6 +23,18 @@ export const COMMISSION_CATEGORY_LABELS: Record<CustomCommissionCategory, string
   OTHER: 'Other',
 };
 
+export const SERVICE_TYPE_LABELS: Record<CustomServiceType, string> = {
+  PERSONALISED_GARMENT: 'Personalised Garments',
+  TEXTILE_GIFT_ACCESSORY: 'Textile Gifts & Accessories',
+  DIY_KIT: 'DIY Embroidery Kits',
+};
+
+export const FULFILMENT_METHOD_LABELS: Record<CustomFulfilmentMethod, string> = {
+  STUDIO_VISIT: 'Studio Visit',
+  STUDIO_SOURCED_ONLINE: 'Online — Studio-Sourced',
+  DIY_KIT: 'DIY Kit Enquiry',
+};
+
 export interface VerifiedReferenceImage {
   url: string;
   filename: string;
@@ -33,13 +47,50 @@ export interface CreateCustomCommissionInput {
   fullName: string;
   email: string;
   phone: string;
-  category: CustomCommissionCategory;
+  serviceType: CustomServiceType;
+  fulfilmentMethod?: CustomFulfilmentMethod;
+  category?: CustomCommissionCategory;
   description: string;
-  dimensions: string;
-  colorPalette: string;
+  dimensions?: string;
+  colorPalette?: string;
   quantity: number;
   budgetRange?: string;
   desiredCompletionDate?: string;
+
+  // Garment-specific fields
+  garmentType?: string;
+  garmentSize?: string;
+  garmentColor?: string;
+  fitPreference?: string;
+  fabricPreference?: string;
+  embroideryStyle?: string;
+  embroideryPlacement?: string;
+  embroideryDimensions?: string;
+  threadColors?: string;
+
+  // Personalisation & Textile Gift fields
+  personalisationText?: string;
+  textileItemType?: string;
+  giftOccasion?: string;
+
+  // DIY Kit specs
+  diyKitSpecs?: {
+    preferredDesign?: string;
+    hoopSize?: string;
+    colorPalette?: string;
+    skillLevel?: string;
+    additionalRequirements?: string;
+  };
+  diyPreferredDesign?: string;
+  diyHoopSize?: string;
+  diyColorPalette?: string;
+  diySkillLevel?: string;
+  diyAdditionalRequirements?: string;
+
+  // Studio visit preferences
+  preferredVisitDate?: string;
+  preferredVisitTime?: string;
+  visitNotes?: string;
 }
 
 const MAX_REFERENCE_IMAGES = 5;
@@ -54,11 +105,61 @@ function generateCandidateReferenceNumber(): string {
   return `TTC-${yy}${mm}${dd}-${suffix}`;
 }
 
+function inferLegacyCategory(input: CreateCustomCommissionInput): CustomCommissionCategory {
+  if (input.category) return input.category;
+  if (input.serviceType === CustomServiceType.PERSONALISED_GARMENT) {
+    return CustomCommissionCategory.EMBROIDERY_ARTWORK;
+  }
+  if (input.serviceType === CustomServiceType.DIY_KIT) {
+    return CustomCommissionCategory.PERSONALISED_HOOP;
+  }
+  const item = (input.textileItemType || '').toLowerCase();
+  const occasion = (input.giftOccasion || '').toLowerCase();
+  if (item.includes('wedding') || occasion.includes('wedding')) {
+    return CustomCommissionCategory.WEDDING_GIFT;
+  }
+  if (item.includes('corporate') || occasion.includes('corporate')) {
+    return CustomCommissionCategory.CORPORATE_BULK;
+  }
+  if (item.includes('decor') || item.includes('hoop')) {
+    return CustomCommissionCategory.TEXTILE_DECOR;
+  }
+  return CustomCommissionCategory.OTHER;
+}
+
+/**
+ * Strips ALL admin-only internal & garment sourcing fields before returning to customers.
+ */
 function sanitizeForCustomer(commission: CustomCommission) {
-  const { adminNotes: _omitted, ...publicFields } = commission;
+  const {
+    adminNotes: _adminNotes,
+    garmentSourcingStatus: _sourcingStatus,
+    sourcingNotes: _sourcingNotes,
+    supplierDetails: _supplierDetails,
+    estimatedGarmentCost: _estimatedCost,
+    ...publicFields
+  } = commission;
+
   return {
     ...publicFields,
     categoryLabel: COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
+    serviceTypeLabel: SERVICE_TYPE_LABELS[commission.serviceType] || commission.serviceType,
+    fulfilmentMethodLabel:
+      FULFILMENT_METHOD_LABELS[commission.fulfilmentMethod] || commission.fulfilmentMethod,
+  };
+}
+
+function formatForAdmin(commission: CustomCommission & { user?: any }) {
+  return {
+    ...commission,
+    estimatedGarmentCost:
+      commission.estimatedGarmentCost !== null && commission.estimatedGarmentCost !== undefined
+        ? Number(commission.estimatedGarmentCost)
+        : null,
+    categoryLabel: COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
+    serviceTypeLabel: SERVICE_TYPE_LABELS[commission.serviceType] || commission.serviceType,
+    fulfilmentMethodLabel:
+      FULFILMENT_METHOD_LABELS[commission.fulfilmentMethod] || commission.fulfilmentMethod,
   };
 }
 
@@ -107,7 +208,43 @@ export const customCommissionService = {
       });
     }
 
+    const serviceType = input.serviceType || CustomServiceType.TEXTILE_GIFT_ACCESSORY;
+    const fulfilmentMethod =
+      serviceType === CustomServiceType.DIY_KIT
+        ? CustomFulfilmentMethod.DIY_KIT
+        : input.fulfilmentMethod || CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE;
+
+    const category = inferLegacyCategory(input);
     const desiredDate = input.desiredCompletionDate ? new Date(input.desiredCompletionDate) : null;
+    const visitDate =
+      fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT && input.preferredVisitDate
+        ? new Date(input.preferredVisitDate)
+        : null;
+
+    const diyKitSpecs =
+      serviceType === CustomServiceType.DIY_KIT
+        ? {
+            preferredDesign: input.diyKitSpecs?.preferredDesign || input.diyPreferredDesign || null,
+            hoopSize: input.diyKitSpecs?.hoopSize || input.diyHoopSize || input.dimensions || null,
+            colorPalette:
+              input.diyKitSpecs?.colorPalette || input.diyColorPalette || input.colorPalette || null,
+            skillLevel: input.diyKitSpecs?.skillLevel || input.diySkillLevel || null,
+            additionalRequirements:
+              input.diyKitSpecs?.additionalRequirements || input.diyAdditionalRequirements || null,
+          }
+        : null;
+
+    const normalizedDimensions =
+      input.dimensions ||
+      input.embroideryDimensions ||
+      diyKitSpecs?.hoopSize ||
+      null;
+
+    const normalizedPalette =
+      input.colorPalette ||
+      input.threadColors ||
+      diyKitSpecs?.colorPalette ||
+      null;
 
     // Persist with retry in the rare event of referenceNumber collision
     let created: CustomCommission | null = null;
@@ -121,15 +258,86 @@ export const customCommissionService = {
             fullName: input.fullName,
             email: input.email,
             phone: input.phone,
-            category: input.category,
+            serviceType,
+            fulfilmentMethod,
+            category,
             description: input.description,
-            dimensions: input.dimensions,
-            colorPalette: input.colorPalette,
+            dimensions: normalizedDimensions,
+            colorPalette: normalizedPalette,
             quantity: input.quantity,
             budgetRange: input.budgetRange || null,
             desiredCompletionDate: desiredDate,
             referenceImages: uploadedImages as unknown as Prisma.InputJsonValue,
+
+            garmentType:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.garmentType || null
+                : null,
+            garmentSize:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.garmentSize || null
+                : null,
+            garmentColor:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.garmentColor || null
+                : null,
+            fitPreference:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.fitPreference || null
+                : null,
+            fabricPreference:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.fabricPreference || null
+                : null,
+            embroideryStyle:
+              serviceType !== CustomServiceType.DIY_KIT
+                ? input.embroideryStyle || null
+                : null,
+            embroideryPlacement:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.embroideryPlacement || null
+                : null,
+            embroideryDimensions:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.embroideryDimensions || null
+                : null,
+            threadColors:
+              serviceType !== CustomServiceType.DIY_KIT
+                ? input.threadColors || null
+                : null,
+
+            personalisationText:
+              serviceType !== CustomServiceType.DIY_KIT
+                ? input.personalisationText || null
+                : null,
+            textileItemType:
+              serviceType === CustomServiceType.TEXTILE_GIFT_ACCESSORY
+                ? input.textileItemType || null
+                : null,
+            giftOccasion:
+              serviceType === CustomServiceType.TEXTILE_GIFT_ACCESSORY
+                ? input.giftOccasion || null
+                : null,
+
+            diyKitSpecs: diyKitSpecs
+              ? (diyKitSpecs as unknown as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
+
+            preferredVisitDate: visitDate,
+            preferredVisitTime:
+              fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT
+                ? input.preferredVisitTime || null
+                : null,
+            visitNotes:
+              fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT
+                ? input.visitNotes || null
+                : null,
+
             status: CustomCommissionStatus.SUBMITTED,
+            garmentSourcingStatus:
+              fulfilmentMethod === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE
+                ? 'PENDING_AVAILABILITY_CHECK'
+                : null,
           },
         });
         break;
@@ -151,11 +359,19 @@ export const customCommissionService = {
     // Dispatch emails non-blockingly — never fail/lose a saved request if email fails
     let emailSent = false;
     const categoryLabel = COMMISSION_CATEGORY_LABELS[created.category] || created.category;
+    const serviceTypeLabel = SERVICE_TYPE_LABELS[created.serviceType] || created.serviceType;
+    const fulfilmentMethodLabel =
+      FULFILMENT_METHOD_LABELS[created.fulfilmentMethod] || created.fulfilmentMethod;
+
     const emailPayload = {
       referenceNumber: created.referenceNumber,
       fullName: created.fullName,
       email: created.email,
       phone: created.phone,
+      serviceType: created.serviceType,
+      serviceTypeLabel,
+      fulfilmentMethod: created.fulfilmentMethod,
+      fulfilmentMethodLabel,
       categoryLabel,
       description: created.description,
       dimensions: created.dimensions,
@@ -165,6 +381,22 @@ export const customCommissionService = {
       desiredCompletionDate: created.desiredCompletionDate,
       referenceImageCount: uploadedImages.length,
       createdAt: created.createdAt,
+      garmentType: created.garmentType,
+      garmentSize: created.garmentSize,
+      garmentColor: created.garmentColor,
+      fitPreference: created.fitPreference,
+      fabricPreference: created.fabricPreference,
+      embroideryStyle: created.embroideryStyle,
+      embroideryPlacement: created.embroideryPlacement,
+      embroideryDimensions: created.embroideryDimensions,
+      threadColors: created.threadColors,
+      textileItemType: created.textileItemType,
+      personalisationText: created.personalisationText,
+      giftOccasion: created.giftOccasion,
+      diyKitSpecs: created.diyKitSpecs as any,
+      preferredVisitDate: created.preferredVisitDate,
+      preferredVisitTime: created.preferredVisitTime,
+      visitNotes: created.visitNotes,
     };
 
     try {
@@ -225,12 +457,24 @@ export const customCommissionService = {
     limit: number;
     status?: CustomCommissionStatus;
     category?: CustomCommissionCategory;
+    serviceType?: CustomServiceType;
+    fulfilmentMethod?: CustomFulfilmentMethod;
+    garmentType?: string;
+    textileItemType?: string;
     search?: string;
   }) => {
     const where: Prisma.CustomCommissionWhereInput = {};
 
     if (params.status) where.status = params.status;
     if (params.category) where.category = params.category;
+    if (params.serviceType) where.serviceType = params.serviceType;
+    if (params.fulfilmentMethod) where.fulfilmentMethod = params.fulfilmentMethod;
+    if (params.garmentType) {
+      where.garmentType = { contains: params.garmentType, mode: 'insensitive' };
+    }
+    if (params.textileItemType) {
+      where.textileItemType = { contains: params.textileItemType, mode: 'insensitive' };
+    }
     if (params.search) {
       where.OR = [
         { referenceNumber: { contains: params.search, mode: 'insensitive' } },
@@ -263,10 +507,7 @@ export const customCommissionService = {
     ]);
 
     return {
-      commissions: items.map((c) => ({
-        ...c,
-        categoryLabel: COMMISSION_CATEGORY_LABELS[c.category] || c.category,
-      })),
+      commissions: items.map(formatForAdmin),
       pagination: {
         page: params.page,
         limit: params.limit,
@@ -296,15 +537,19 @@ export const customCommissionService = {
       throw new AppError('Commission request not found.', HTTP_STATUS.NOT_FOUND, 'NOT_FOUND');
     }
 
-    return {
-      ...commission,
-      categoryLabel: COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
-    };
+    return formatForAdmin(commission);
   },
 
   adminUpdateCommission: async (
     id: string,
-    data: { status?: CustomCommissionStatus; adminNotes?: string | null }
+    data: {
+      status?: CustomCommissionStatus;
+      adminNotes?: string | null;
+      garmentSourcingStatus?: string | null;
+      sourcingNotes?: string | null;
+      supplierDetails?: string | null;
+      estimatedGarmentCost?: number | null;
+    }
   ) => {
     const existing = await prisma.customCommission.findUnique({ where: { id } });
     if (!existing) {
@@ -314,6 +559,14 @@ export const customCommissionService = {
     const updateData: Prisma.CustomCommissionUpdateInput = {};
     if (data.status !== undefined) updateData.status = data.status;
     if (data.adminNotes !== undefined) updateData.adminNotes = data.adminNotes;
+    if (data.garmentSourcingStatus !== undefined)
+      updateData.garmentSourcingStatus = data.garmentSourcingStatus;
+    if (data.sourcingNotes !== undefined) updateData.sourcingNotes = data.sourcingNotes;
+    if (data.supplierDetails !== undefined) updateData.supplierDetails = data.supplierDetails;
+    if (data.estimatedGarmentCost !== undefined) {
+      updateData.estimatedGarmentCost =
+        data.estimatedGarmentCost === null ? null : new Prisma.Decimal(data.estimatedGarmentCost);
+    }
 
     const updated = await prisma.customCommission.update({
       where: { id },
@@ -331,9 +584,6 @@ export const customCommissionService = {
       },
     });
 
-    return {
-      ...updated,
-      categoryLabel: COMMISSION_CATEGORY_LABELS[updated.category] || updated.category,
-    };
+    return formatForAdmin(updated);
   },
 };

@@ -1944,7 +1944,7 @@ model CronJobLock {
 }
 
 // ─────────────────────────────────────────────
-// Custom Commissions (Phase 1)
+// Custom Commissions (Phase 1 & 1.1)
 // ─────────────────────────────────────────────
 
 enum CustomCommissionStatus {
@@ -1963,6 +1963,18 @@ enum CustomCommissionCategory {
   OTHER
 }
 
+enum CustomServiceType {
+  PERSONALISED_GARMENT
+  TEXTILE_GIFT_ACCESSORY
+  DIY_KIT
+}
+
+enum CustomFulfilmentMethod {
+  STUDIO_VISIT
+  STUDIO_SOURCED_ONLINE
+  DIY_KIT
+}
+
 model CustomCommission {
   id                    String                   @id @default(cuid())
   referenceNumber       String                   @unique
@@ -1970,16 +1982,49 @@ model CustomCommission {
   fullName              String
   email                 String
   phone                 String
-  category              CustomCommissionCategory
+  serviceType           CustomServiceType        @default(TEXTILE_GIFT_ACCESSORY)
+  fulfilmentMethod      CustomFulfilmentMethod   @default(STUDIO_SOURCED_ONLINE)
+  category              CustomCommissionCategory @default(OTHER)
   description           String
-  dimensions            String
-  colorPalette          String
+  dimensions            String?
+  colorPalette          String?
   quantity              Int                      @default(1)
   budgetRange           String?
   desiredCompletionDate DateTime?
   referenceImages       Json                     @default("[]")
+
+  // Garment-specific specifications
+  garmentType           String?
+  garmentSize           String?
+  garmentColor          String?
+  fitPreference         String?
+  fabricPreference      String?
+  embroideryStyle       String?
+  embroideryPlacement   String?
+  embroideryDimensions  String?
+  threadColors          String?
+
+  // Personalisation & Textile Gift specifications
+  personalisationText   String?
+  textileItemType       String?
+  giftOccasion          String?
+
+  // DIY Kit flexible specifications (JSON)
+  diyKitSpecs           Json?
+
+  // Studio visit preferences (no guaranteed booking)
+  preferredVisitDate    DateTime?
+  preferredVisitTime    String?
+  visitNotes            String?
+
+  // Admin-only lifecycle & internal garment sourcing tracking (never exposed to customers)
   status                CustomCommissionStatus   @default(SUBMITTED)
   adminNotes            String?
+  garmentSourcingStatus String?
+  sourcingNotes         String?
+  supplierDetails       String?
+  estimatedGarmentCost  Decimal?                 @db.Decimal(10, 2)
+
   createdAt             DateTime                 @default(now())
   updatedAt             DateTime                 @updatedAt
 
@@ -1988,6 +2033,10 @@ model CustomCommission {
   @@index([userId])
   @@index([status])
   @@index([category])
+  @@index([serviceType])
+  @@index([fulfilmentMethod])
+  @@index([garmentType])
+  @@index([textileItemType])
   @@index([createdAt])
   @@map("custom_commissions")
 }
