@@ -241,7 +241,7 @@ const FashionProductCard: React.FC<FashionProductCardProps> = ({
   onToggleWishlist,
 }) => {
   return (
-    <Link to={`/shop/${product.id}`} className="group block text-left font-sans cursor-pointer">
+    <Link to={`/shop/${product.slug || product.id}`} className="group block text-left font-sans cursor-pointer">
       <div className={`relative w-full ${aspectRatio} bg-[#F5EFE7] overflow-hidden mb-3 md:mb-4`}>
         <img
           src={product.images[0]}

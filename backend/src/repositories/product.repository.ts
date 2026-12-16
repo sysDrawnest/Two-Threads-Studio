@@ -232,7 +232,9 @@ export const productRepository = {
   },
 
   findBySlug: async (slug: string) => {
-    return prisma.product.findUnique({ where: { slug }, include: detailInclude });
+    const bySlug = await prisma.product.findUnique({ where: { slug }, include: detailInclude });
+    if (bySlug) return bySlug;
+    return prisma.product.findUnique({ where: { id: slug }, include: detailInclude });
   },
 
   findFeatured: async (limit: number = 8) => {
