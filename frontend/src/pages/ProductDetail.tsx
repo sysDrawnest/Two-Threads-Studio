@@ -1,20 +1,58 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
+import { Skeleton } from '../components/ui/Skeleton';
 import { Product } from '../data/products';
 import { productService } from '../services/productService';
 import { reviewService } from '../services/reviewService';
 import { ATTRIBUTE_KEY_LABELS, DEPARTMENT_LABEL_MAP } from '../config/catalogTaxonomy';
 import { useCartStore } from '../store/cartStore';
 import { useAddToCart } from '../hooks/useCommerce';
-import { ThumbsUp, ThumbsDown, CheckCircle, Star, Image, MessageSquare, Play } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Star, Image, MessageSquare, Play, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+const FALLBACK_PRODUCT_IMAGE =
+  'https://images.unsplash.com/photo-1584446927514-633215c0e0b3?q=80&w=800&auto=format&fit=crop';
+
+const ProductDetailSkeleton: React.FC = () => (
+  <PageContainer disablePadding>
+    <section className="bg-inverse-on-surface pt-4 md:pt-6 pb-8 md:pb-12 px-4 sm:px-6 md:px-16">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 xl:gap-20">
+        <div className="flex flex-col gap-3 md:gap-4">
+          <Skeleton className="w-full aspect-[4/5]" />
+          <div className="flex gap-2 md:gap-3">
+            <Skeleton className="w-16 h-20 md:w-20 md:h-24" />
+            <Skeleton className="w-16 h-20 md:w-20 md:h-24" />
+            <Skeleton className="w-16 h-20 md:w-20 md:h-24" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 pt-2">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-8 w-36" />
+          <div className="border-y border-neutral-200 py-5 space-y-3 my-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <Skeleton className="h-24 w-full" />
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Skeleton className="h-14 flex-1" />
+            <Skeleton className="h-14 flex-1" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </PageContainer>
+);
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<{ status?: number; message: string } | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [activeImage, setActiveImage] = useState(0);
   const addToCartMutation = useAddToCart();
@@ -41,11 +79,11 @@ const ProductDetail: React.FC = () => {
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [filterHasMedia, setFilterHasMedia] = useState(false);
 
-  const fetchReviews = async (pId: string, pageNum = 1, sortBy = 'helpful', hasMedia = false) => {
+  const fetchReviews = useCallback(async (pId: string, pageNum = 1, sortBy = 'helpful', hasMedia = false) => {
     try {
       setReviewsLoading(true);
       const res: any = await reviewService.getProductReviews(pId, { page: pageNum, sort: sortBy, hasMedia, limit: 6 });
-      if (res.success) {
+      if (res?.success) {
         setReviewsData(res.reviews ? res : res.data || res);
       }
     } catch (err) {
@@ -53,13 +91,29 @@ const ProductDetail: React.FC = () => {
     } finally {
       setReviewsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setLoading(false);
+      setProduct(null);
+      setError({ status: 404, message: 'Product not found' });
+      return;
+    }
+
+    let cancelled = false;
     setLoading(true);
+    setError(null);
+    setProduct(null);
+    setRelatedProducts([]);
+    setReviewsData(null);
+    setReviewsPage(1);
+    setActiveImage(0);
+    setSelectedVariantId(null);
+
     productService.getProductBySlug(id)
       .then(data => {
+        if (cancelled) return;
         setProduct(data);
         setActiveImage(0);
         setDynamicCustomValues({});
@@ -67,8 +121,8 @@ const ProductDetail: React.FC = () => {
         setEngravingText('');
         setHasGiftWrap(false);
         setGiftMessage('');
-        const activeVariants = (data.variants || []).filter((v) => v.isActive !== false);
-        const defaultVariant = activeVariants.find((v) => v.stockQuantity > 0) || activeVariants[0] || null;
+        const activeVars = (data.variants || []).filter((v) => v.isActive !== false);
+        const defaultVariant = activeVars.find((v) => v.stockQuantity > 0) || activeVars[0] || null;
         setSelectedVariantId(defaultVariant ? defaultVariant.id : null);
 
         // Fetch reviews
@@ -76,6 +130,7 @@ const ProductDetail: React.FC = () => {
 
         productService.getProducts({ limit: 20 })
           .then(res => {
+            if (cancelled) return;
             const matches = res.products.filter(p => p.id !== data.id && (p.category === data.category || p.collection === data.collection));
             setRelatedProducts(matches.slice(0, 3));
           })
@@ -84,16 +139,68 @@ const ProductDetail: React.FC = () => {
         setLoading(false);
       })
       .catch(err => {
+        if (cancelled) return;
         console.error('Error loading product details:', err);
+        setError({
+          status: err?.status,
+          message: err?.message || 'Unable to load product details. Please try again.',
+        });
         setLoading(false);
       });
-  }, [id]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, retryToken, fetchReviews]);
 
   useEffect(() => {
     if (product?.id) {
       fetchReviews(product.id, reviewsPage, reviewsSort, filterHasMedia);
     }
-  }, [reviewsPage, reviewsSort, filterHasMedia, product?.id]);
+  }, [reviewsPage, reviewsSort, filterHasMedia, product?.id, fetchReviews]);
+
+  // All derived memos MUST run unconditionally before any early returns to satisfy Rules of Hooks
+  const activeVariants = useMemo(
+    () => (product?.variants || []).filter((v) => v.isActive !== false),
+    [product?.variants]
+  );
+
+  const selectedVariant = useMemo(
+    () => activeVariants.find((v) => v.id === selectedVariantId) || activeVariants[0] || null,
+    [activeVariants, selectedVariantId]
+  );
+
+  const structuredConfig = product?.customizationConfig ?? null;
+  const hasStructuredCustom = Boolean(
+    structuredConfig?.enabled && Array.isArray(structuredConfig.options) && structuredConfig.options.length > 0
+  );
+
+  const structuredAddonPrice = useMemo(() => {
+    if (!hasStructuredCustom || !structuredConfig?.options) return 0;
+    let total = 0;
+    for (const opt of structuredConfig.options) {
+      const val = dynamicCustomValues[opt.id];
+      if (val === undefined || val === null || val === '' || val === false) continue;
+      if (opt.type === 'select' && Array.isArray(opt.choices) && opt.choices.length > 0) {
+        const chosen = opt.choices.find((c) => c.value === val);
+        total += Number(chosen?.price ?? opt.price ?? 0);
+      } else {
+        total += Number(opt.price || 0);
+      }
+    }
+    return total;
+  }, [hasStructuredCustom, structuredConfig, dynamicCustomValues]);
+
+  const specEntries = useMemo(() => {
+    const attrs = product?.attributes || {};
+    return Object.entries(attrs)
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+      .map(([k, v]) => ({
+        key: k,
+        label: ATTRIBUTE_KEY_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
+        value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v),
+      }));
+  }, [product?.attributes]);
 
   const handleVoteHelpful = async (reviewId: string, isHelpful: boolean) => {
     try {
@@ -108,16 +215,38 @@ const ProductDetail: React.FC = () => {
   };
 
   if (loading) {
+    return <ProductDetailSkeleton />;
+  }
+
+  if (error && error.status !== 404 && !product) {
     return (
       <PageContainer>
-        <div className="min-h-screen bg-[#FAF9F7] flex flex-col items-center justify-center p-6">
-          <div className="relative w-12 h-12 mb-4">
-            <div className="absolute inset-0 rounded-full border border-neutral-200" />
-            <div className="absolute inset-0 rounded-full border border-transparent border-t-[#A34A38] animate-spin" />
-          </div>
-          <p className="font-serif text-sm tracking-widest text-[#2d2520] uppercase animate-pulse">
-            Loading Artistry...
+        <div className="flex-1 flex flex-col items-center justify-center py-28 px-6 text-center max-w-lg mx-auto">
+          <p className="font-sans text-[11px] tracking-[0.25em] uppercase text-[#8b6f5c] mb-3">
+            Connection Issue
           </p>
+          <h1 className="font-serif text-3xl text-primary-container mb-3 font-light">
+            Unable to Load Product
+          </h1>
+          <p className="font-sans text-sm text-[#5a4a3f] mb-8 leading-relaxed">
+            {error.message}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => setRetryToken(t => t + 1)}
+              className="inline-flex items-center gap-2 bg-[#1C1C1B] text-[#FAF9F7] border border-[#1C1C1B] px-7 py-3 font-sans text-xs tracking-[0.18em] uppercase cursor-pointer hover:bg-neutral-800 transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Retry
+            </button>
+            <Link
+              to="/shop"
+              className="bg-white text-[#1C1C1B] border border-[#1C1C1B] px-7 py-3 font-sans text-xs tracking-[0.18em] uppercase no-underline hover:bg-neutral-100 transition-colors"
+            >
+              Return to Shop
+            </Link>
+          </div>
         </div>
       </PageContainer>
     );
@@ -126,27 +255,27 @@ const ProductDetail: React.FC = () => {
   if (!product) {
     return (
       <PageContainer>
-        <div className="flex-1 flex flex-col items-center justify-center py-32 px-6 text-center">
-          <h1 className="font-serif text-3xl text-primary-container mb-4">Product Not Found</h1>
-          <Link to="/shop" className="text-on-secondary-container underline">Return to Shop</Link>
+        <div className="flex-1 flex flex-col items-center justify-center py-28 px-6 text-center max-w-lg mx-auto">
+          <p className="font-sans text-[11px] tracking-[0.25em] uppercase text-[#8b6f5c] mb-3">
+            404
+          </p>
+          <h1 className="font-serif text-3xl text-primary-container mb-3 font-light">
+            Product Not Found
+          </h1>
+          <p className="font-sans text-sm text-[#5a4a3f] mb-8 leading-relaxed">
+            This piece may have been archived or moved. Explore our current studio collection instead.
+          </p>
+          <Link
+            to="/shop"
+            className="bg-[#1C1C1B] text-[#FAF9F7] border border-[#1C1C1B] px-8 py-3.5 font-sans text-xs tracking-[0.18em] uppercase no-underline hover:bg-neutral-800 transition-colors"
+          >
+            Back to Shop
+          </Link>
         </div>
       </PageContainer>
     );
   }
 
-  const activeVariants = useMemo(
-    () => (product.variants || []).filter((v) => v.isActive !== false),
-    [product.variants]
-  );
-  const selectedVariant = useMemo(
-    () => activeVariants.find((v) => v.id === selectedVariantId) || activeVariants[0] || null,
-    [activeVariants, selectedVariantId]
-  );
-
-  const structuredConfig = product.customizationConfig;
-  const hasStructuredCustom = Boolean(
-    structuredConfig?.enabled && Array.isArray(structuredConfig.options) && structuredConfig.options.length > 0
-  );
   const isCustomEnabled = Boolean(
     structuredConfig?.enabled || product.isCustomizable || product.isPersonalizable
   );
@@ -166,23 +295,6 @@ const ProductDetail: React.FC = () => {
 
   const variantAdjustment = selectedVariant ? Number(selectedVariant.priceAdjustment || 0) : 0;
 
-  // Dynamic structured customisation add-on pricing
-  const structuredAddonPrice = useMemo(() => {
-    if (!hasStructuredCustom || !structuredConfig?.options) return 0;
-    let total = 0;
-    for (const opt of structuredConfig.options) {
-      const val = dynamicCustomValues[opt.id];
-      if (val === undefined || val === null || val === '' || val === false) continue;
-      if (opt.type === 'select' && Array.isArray(opt.choices) && opt.choices.length > 0) {
-        const chosen = opt.choices.find((c) => c.value === val);
-        total += Number(chosen?.price ?? opt.price ?? 0);
-      } else {
-        total += Number(opt.price || 0);
-      }
-    }
-    return total;
-  }, [hasStructuredCustom, structuredConfig, dynamicCustomValues]);
-
   const finishPrice = isHoopProduct && hoopFinish === 'walnut' ? 500 : 0;
   const engravingPrice = hasLegacyPersonalization && hasEngraving ? 500 : 0;
   const giftPrice = allowGiftWrap && hasGiftWrap ? 300 : 0;
@@ -193,17 +305,6 @@ const ProductDetail: React.FC = () => {
     ? selectedVariant.stockQuantity
     : (product.stockQuantity ?? 1);
   const isOutOfStock = currentStockQty <= 0 || product.stock === 'Out of Stock';
-
-  const specEntries = useMemo(() => {
-    const attrs = product.attributes || {};
-    return Object.entries(attrs)
-      .filter(([, v]) => v !== undefined && v !== null && v !== '')
-      .map(([k, v]) => ({
-        key: k,
-        label: ATTRIBUTE_KEY_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
-        value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v),
-      }));
-  }, [product.attributes]);
 
   const buildCartPayload = () => {
     if (hasStructuredCustom && structuredConfig?.options) {
@@ -273,7 +374,7 @@ const ProductDetail: React.FC = () => {
             {/* Main Image Container */}
             <div className="w-full aspect-[4/5] bg-surface-container overflow-hidden rounded-sm shadow-sm relative">
               <img
-                src={product.images[activeImage]}
+                src={(Array.isArray(product.images) && (product.images[activeImage] || product.images[0])) || FALLBACK_PRODUCT_IMAGE}
                 alt={product.name}
                 className="w-full h-full object-cover transition-opacity duration-500"
               />
@@ -776,7 +877,7 @@ const ProductDetail: React.FC = () => {
                   {/* Rating Distribution Bars */}
                   <div className="flex flex-col justify-center space-y-2 bg-white p-6 rounded-lg shadow-sm border border-neutral-100">
                     <h4 className="text-xs uppercase tracking-wider font-semibold text-neutral-500 mb-1">Rating Breakdown</h4>
-                    {reviewsData.summary.ratingDistribution.map((dist: any) => (
+                    {(reviewsData.summary.ratingDistribution || []).map((dist: any) => (
                       <div key={dist.stars} className="flex items-center text-xs text-neutral-600 gap-2">
                         <span className="w-12 font-medium">{dist.stars} Star</span>
                         <div className="flex-1 bg-neutral-100 h-2 rounded-full overflow-hidden">
@@ -790,7 +891,7 @@ const ProductDetail: React.FC = () => {
                   {/* Attribute Averages */}
                   <div className="flex flex-col justify-center space-y-3 bg-white p-6 rounded-lg shadow-sm border border-neutral-100">
                     <h4 className="text-xs uppercase tracking-wider font-semibold text-neutral-500 mb-1">Craft Attributes</h4>
-                    {Object.entries(reviewsData.summary.attributes).map(([key, val]: [string, any]) => {
+                    {Object.entries(reviewsData.summary.attributes || {}).map(([key, val]: [string, any]) => {
                       if (!val) return null;
                       const labelMap: Record<string, string> = {
                         quality: 'Material Quality',
@@ -801,7 +902,7 @@ const ProductDetail: React.FC = () => {
                       return (
                         <div key={key}>
                           <div className="flex justify-between text-xs font-medium text-neutral-600 mb-1">
-                            <span>{labelMap[key]}</span>
+                            <span>{labelMap[key] || key}</span>
                             <span className="font-bold">{val}/5</span>
                           </div>
                           <div className="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden">

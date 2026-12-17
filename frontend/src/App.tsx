@@ -98,6 +98,7 @@ const CustomCommissionsManagement = lazy(() => import('./pages/admin/CustomCommi
 import RequireAuth from './components/auth/RequireAuth';
 import { FeatureProvider } from './context/FeatureContext';
 import { FeatureRoute } from './components/common/FeatureRoute';
+import ProductErrorBoundary from './components/common/ProductErrorBoundary';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Storefront wrapper (with Navbar, Footer, page transitions)
@@ -109,7 +110,14 @@ const StorefrontRoutes = () => {
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<Shop />} />
-        <Route path="/shop/:id" element={<ProductDetail />} />
+        <Route
+          path="/shop/:id"
+          element={
+            <ProductErrorBoundary resetKey={location.pathname}>
+              <ProductDetail />
+            </ProductErrorBoundary>
+          }
+        />
         <Route path="/collection/:id" element={<PremiumCollection />} />
         <Route path="/collections" element={<Collections />} />
         <Route path="/learning" element={<FeatureRoute feature="LEARNING_HUB"><Learning /></FeatureRoute>} />

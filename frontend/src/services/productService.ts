@@ -207,17 +207,29 @@ export const productService = {
   },
 
   /**
-   * Get a single product by slug
+   * Get a single product by slug (or ID fallback)
    */
   getProductBySlug: async (slug: string): Promise<Product> => {
-    const response = await fetch(`${API_BASE_URL}/products/${slug}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch product details: ${response.statusText}`);
+    const response = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(slug)}`);
+    let result: any = null;
+    try {
+      result = await response.json();
+    } catch {
+      // Non-JSON response
     }
 
-    const result = await response.json();
-    if (!result.success) {
-      throw new Error(result.message || 'Product not found');
+    if (!response.ok) {
+      const error: any = new Error(
+        result?.message || `Failed to fetch product details: ${response.statusText || response.status}`
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    if (!result?.success || !result?.data?.product) {
+      const error: any = new Error(result?.message || 'Product not found');
+      error.status = 404;
+      throw error;
     }
 
     return mapApiProductToFrontend(result.data.product);

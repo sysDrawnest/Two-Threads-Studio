@@ -49,7 +49,7 @@ export const WishlistTab: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-16">
           {wishlistItems.map((item: WishlistItem) => (
             <div key={item.id} className="group flex flex-col no-underline">
-              <Link to={`/shop/${item.product.id}`} className="aspect-[3/4] bg-[#FAF9F7] overflow-hidden mb-6 relative">
+              <Link to={`/shop/${item.product.slug || item.product.id}`} className="aspect-[3/4] bg-[#FAF9F7] overflow-hidden mb-6 relative">
                 <img
                   src={item.product.primaryImage || '/placeholder.png'}
                   alt={item.product.name}
@@ -78,7 +78,7 @@ export const WishlistTab: React.FC = () => {
               </Link>
               
               <div className="flex flex-col space-y-1 text-center">
-                <Link to={`/shop/${item.product.id}`} className="font-serif text-xl text-[#1C1C1B] hover:text-[#A34A38] transition-colors line-clamp-1 no-underline">
+                <Link to={`/shop/${item.product.slug || item.product.id}`} className="font-serif text-xl text-[#1C1C1B] hover:text-[#A34A38] transition-colors line-clamp-1 no-underline">
                   {item.product.name}
                 </Link>
                 <span className="font-sans text-xs font-semibold text-[#1C1C1B]">₹{item.product.price}</span>

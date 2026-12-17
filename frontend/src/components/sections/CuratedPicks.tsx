@@ -66,7 +66,7 @@ export default function CuratedPicks() {
               return (
                 <ScrollReveal key={item.id || i} direction="up" className={classNames}>
                   <Link 
-                    to={`/shop/${item.id}`}
+                    to={`/shop/${item.slug || item.id}`}
                     className="relative group cursor-pointer overflow-hidden h-full w-full block transition-transform duration-300 hover:scale-[1.02] bg-[#f4ebd9]" 
                   >
                     {item.images && item.images.length > 0 && (

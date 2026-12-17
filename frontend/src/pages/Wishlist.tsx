@@ -72,7 +72,7 @@ const Wishlist: React.FC = () => {
           <div className="max-w-7xl mx-auto flex flex-col gap-6">
             {wishlistItems.map((item: WishlistItem) => (
               <div key={item.id} className="bg-white p-6 border border-zinc-200 flex flex-col md:flex-row gap-6 items-center md:items-start">
-                <Link to={`/shop/${item.product.id}`} className="w-full md:w-36 h-36 flex-shrink-0 bg-zinc-50 overflow-hidden border border-zinc-100">
+                <Link to={`/shop/${item.product.slug || item.product.id}`} className="w-full md:w-36 h-36 flex-shrink-0 bg-zinc-50 overflow-hidden border border-zinc-100">
                   <img
                     src={item.product.primaryImage || '/placeholder.png'}
                     alt={item.product.name}
@@ -82,7 +82,7 @@ const Wishlist: React.FC = () => {
                 <div className="flex-1 flex flex-col justify-between min-h-[9rem] w-full">
                   <div>
                     <div className="flex justify-between items-start mb-1">
-                      <Link to={`/shop/${item.product.id}`} className="font-serif text-xl font-normal text-zinc-950 no-underline hover:text-zinc-600 transition-colors">
+                      <Link to={`/shop/${item.product.slug || item.product.id}`} className="font-serif text-xl font-normal text-zinc-950 no-underline hover:text-zinc-600 transition-colors">
                         {item.product.name}
                       </Link>
                       <span className="font-mono text-sm font-medium text-zinc-900">₹{item.product.price}</span>
