@@ -1216,6 +1216,13 @@ export const ProductForm: React.FC = () => {
                 <p className="text-xs text-[#786455]">Upload primary &amp; gallery product images ({uploadStatus.provider === 'cloudinary' ? 'Cloudinary CDN' : 'Local Storage'})</p>
               </div>
 
+              <div className="rounded-lg border border-[#c8b5aa]/50 bg-[#fef8f3] dark:bg-[#211c18] px-4 py-3 text-xs text-[#4e3c30] dark:text-[#d8c9bc] space-y-1">
+                <p className="font-semibold">Recommended Image Ratio: 4:5 Portrait (e.g. 1200×1500 px or 1080×1350 px)</p>
+                <p className="text-[11px] text-[#786455] dark:text-[#a8998c]">
+                  Storefront product cards, shop grids, and product detail pages display images in <strong>4:5</strong> (and <strong>3:4</strong> in collections/wishlist) using cover cropping. Keep the product centered with breathing room around the edges.
+                </p>
+              </div>
+
               <div className="border-2 border-dashed border-[#c8b5aa] rounded-xl p-6 text-center hover:bg-[#fef8f3]/50 transition-colors relative">
                 <input
                   type="file"
@@ -1231,6 +1238,9 @@ export const ProductForm: React.FC = () => {
                   </div>
                   <p className="text-xs font-semibold">
                     {isUploading ? 'Uploading Images...' : 'Click or Drag & Drop Product Images'}
+                  </p>
+                  <p className="text-[11px] text-[#786455]">
+                    Best results: 4:5 portrait (1200×1500 px) · JPG, PNG, or WebP
                   </p>
                 </div>
               </div>
@@ -1262,7 +1272,7 @@ export const ProductForm: React.FC = () => {
                   {galleryImages.map((img, idx) => (
                     <div
                       key={idx}
-                      className={`relative group rounded-lg overflow-hidden border aspect-square ${
+                      className={`relative group rounded-lg overflow-hidden border aspect-[4/5] ${
                         img.isPrimary ? 'border-[#2e7d32] ring-2 ring-[#2e7d32]/30' : 'border-[#c8b5aa]/50'
                       }`}
                     >
