@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import PageContainer from '../components/layout/PageContainer';
 import { Category, Product } from '../data/products';
 import { productService } from '../services/productService';
-import { CATALOG_DEPARTMENTS, DEPARTMENT_LABEL_MAP } from '../config/catalogTaxonomy';
+import { CATALOG_DEPARTMENTS, DEPARTMENT_LABEL_MAP, normalizeDepartmentKey } from '../config/catalogTaxonomy';
 import { useAddToCart } from '../hooks/useCommerce';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
 import { ChevronDown, SlidersHorizontal, X, RotateCcw, ShoppingBag, Check } from 'lucide-react';
@@ -48,7 +48,7 @@ export default function Shop() {
     const catParam = params.get('category');
     const colParam = params.get('collection');
 
-    setActiveDepartment(deptParam ? deptParam.toUpperCase() : 'ALL');
+    setActiveDepartment(deptParam ? normalizeDepartmentKey(deptParam) : 'ALL');
     setActiveCategorySlug(catParam ? catParam.toLowerCase() : 'ALL');
 
     if (colParam) {
@@ -73,11 +73,16 @@ export default function Shop() {
 
   const products: Product[] = productsRes?.products || [];
 
-  // Category tabs filtered by selected Department (or all active categories)
+  // Category tabs filtered by selected Department (only non-empty categories unless currently active)
   const visibleCategoryTabs = useMemo(() => {
-    if (activeDepartment === 'ALL') return liveCategories;
-    return liveCategories.filter((c: Category) => (c.department || 'OTHER') === activeDepartment);
-  }, [liveCategories, activeDepartment]);
+    const populated = liveCategories.filter(
+      (c: Category) => (c.count ?? 0) > 0 || c.slug.toLowerCase() === activeCategorySlug
+    );
+    if (activeDepartment === 'ALL') return populated;
+    return populated.filter(
+      (c: Category) => normalizeDepartmentKey(c.department) === normalizeDepartmentKey(activeDepartment)
+    );
+  }, [liveCategories, activeDepartment, activeCategorySlug]);
 
   const handleQuickAdd = async (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
@@ -113,8 +118,8 @@ export default function Shop() {
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
       if (activeDepartment !== 'ALL') {
-        const effDept = (product.department || 'OTHER').toUpperCase();
-        if (effDept !== activeDepartment) return false;
+        const effDept = normalizeDepartmentKey(product.department);
+        if (effDept !== normalizeDepartmentKey(activeDepartment)) return false;
       }
 
       if (activeCategorySlug !== 'ALL') {

@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../hooks/useCommerce';
 import { useFeatures } from '../../hooks/useFeatures';
 import { productService } from '../../services/productService';
+import { CATALOG_DEPARTMENTS, CURATED_COLLECTIONS } from '../../config/catalogTaxonomy';
 import type { Category } from '../../data/products';
 
 const Navbar: React.FC = () => {
@@ -56,34 +57,34 @@ const Navbar: React.FC = () => {
 
   const shopCategories = [
     { name: 'All Products', path: '/shop' },
-    { name: "Men's", path: '/shop?department=MEN' },
-    { name: "Women's", path: '/shop?department=WOMEN' },
-    { name: 'Unisex & Kids', path: '/shop?department=UNISEX' },
-    { name: 'Art & Home Décor', path: '/shop?department=ART' },
-    { name: 'Craft Supplies & DIY Kits', path: '/shop?department=CRAFT_SUPPLIES' },
-    { isDivider: true },
-    ...(liveCategories.length > 0
-      ? liveCategories.slice(0, 8).map((c: Category) => ({
-          name: c.name,
-          path: `/shop?category=${c.slug}`,
-        }))
-      : [
-          { name: 'Embroidery Kits', path: '/shop?category=embroidery-kits' },
-          { name: 'Lippan Art', path: '/shop?category=lippan-art' },
-          { name: 'Clothing', path: '/shop?category=clothing' },
-        ]),
+    ...CATALOG_DEPARTMENTS.map((d) => ({
+      name: d.shortLabel,
+      path: `/shop?department=${d.value}`,
+    })),
+    ...(liveCategories.filter((c) => (c.count ?? 0) > 0).length > 0
+      ? [
+          { isDivider: true },
+          ...liveCategories
+            .filter((c: Category) => (c.count ?? 0) > 0)
+            .slice(0, 8)
+            .map((c: Category) => ({
+              name: c.name,
+              path: `/shop?category=${c.slug}`,
+            })),
+        ]
+      : []),
   ];
 
   const collectionsList: Array<{ name?: string; path?: string; isDivider?: boolean }> = [
-    { name: "Men's Clothing", path: '/collection/menswear' },
-    { name: "Women's Clothing", path: '/collection/womenswear' },
+    ...CURATED_COLLECTIONS.map((col) => ({
+      name: col.label,
+      path: `/shop?collection=${col.slug}`,
+    })),
     { isDivider: true },
-    { name: 'Botanical', path: '/collections?name=Botanical' },
-    { name: 'Sacred Traditions', path: '/collections?name=Sacred%20Traditions' },
-    { name: 'Heritage', path: '/collections?name=Heritage' },
-    { name: 'Minimal Living', path: '/collections?name=Minimal%20Living' },
-    { name: 'Festival', path: '/collections?name=Festival' },
-    { name: 'Seasonal', path: '/collections?name=Seasonal' },
+    { name: 'Botanical', path: '/shop?collection=botanical' },
+    { name: 'Cottage', path: '/shop?collection=cottage' },
+    { name: 'Linen', path: '/shop?collection=linen' },
+    { name: 'Seasonal', path: '/shop?collection=seasonal' },
   ];
 
   return (

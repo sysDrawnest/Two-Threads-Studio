@@ -41,12 +41,24 @@ const attributeFieldSchema = z.object({
   required: z.boolean().optional().default(false),
 });
 
+const normalizeCategoryDepartment = (val: unknown) => {
+  if (typeof val !== 'string') return val;
+  const upper = val.trim().toUpperCase();
+  if (!upper) return undefined;
+  if (upper === 'HOME_LIVING') return CatalogDepartment.HOME_DECOR;
+  if (upper === 'CRAFT_DIY') return CatalogDepartment.CRAFT_SUPPLIES;
+  return upper;
+};
+
 // ─── Base ─────────────────────────────────────────────────────────────────────
 const categoryBaseSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100).trim(),
   description: optionalTrimmedString(500),
   image: optionalUrlOrPath,
-  department: z.nativeEnum(CatalogDepartment).default(CatalogDepartment.OTHER),
+  department: z.preprocess(
+    normalizeCategoryDepartment,
+    z.nativeEnum(CatalogDepartment).default(CatalogDepartment.OTHER)
+  ),
   parentId: z.preprocess(
     (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
     z.string().min(1).nullable().optional()

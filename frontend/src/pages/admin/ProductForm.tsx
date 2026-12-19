@@ -42,6 +42,8 @@ import {
   PRODUCT_TYPE_TEMPLATES,
   getMergedFieldsForProduct,
   inferProductTypeKey,
+  normalizeDepartmentKey,
+  toDbDepartment,
 } from '../../config/catalogTaxonomy';
 import { AdminSkeleton } from '../../components/admin/ui';
 import toast from 'react-hot-toast';
@@ -173,11 +175,16 @@ export const ProductForm: React.FC = () => {
     [allCategories, isEdit, product.categoryId]
   );
 
-  // Department-filtered categories (when user picks a department, surface matching ones cleanly or show all)
+  // Department-filtered categories (strictly match canonical department so MEN/WOMEN/HOME_LIVING/CRAFT_DIY/ART stay separate)
   const filteredCategoryOptions = useMemo(() => {
     if (!product.department) return selectableCategories;
-    const deptMatches = selectableCategories.filter((c) => c.department === product.department);
-    const others = selectableCategories.filter((c) => c.department !== product.department);
+    const normDept = normalizeDepartmentKey(product.department);
+    const deptMatches = selectableCategories.filter(
+      (c) => normalizeDepartmentKey(c.department) === normDept
+    );
+    const others = selectableCategories.filter(
+      (c) => normalizeDepartmentKey(c.department) !== normDept
+    );
     return deptMatches.length > 0 ? [...deptMatches, ...others] : selectableCategories;
   }, [selectableCategories, product.department]);
 
@@ -1012,8 +1019,14 @@ export const ProductForm: React.FC = () => {
                   </label>
                   <select
                     name="department"
-                    value={product.department || ''}
-                    onChange={handleChange}
+                    value={product.department ? normalizeDepartmentKey(product.department) : ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setProduct((prev: any) => ({
+                        ...prev,
+                        department: val ? toDbDepartment(val) : '',
+                      }));
+                    }}
                     className="w-full rounded-md border border-[#c8b5aa] bg-white px-3.5 py-2.5 text-sm outline-none"
                   >
                     <option value="">Auto from Selected Category</option>
@@ -2002,8 +2015,8 @@ export const ProductForm: React.FC = () => {
                   Department
                 </label>
                 <select
-                  value={quickCatDept}
-                  onChange={(e) => setQuickCatDept(e.target.value as CatalogDepartment)}
+                  value={normalizeDepartmentKey(quickCatDept)}
+                  onChange={(e) => setQuickCatDept(toDbDepartment(e.target.value))}
                   className="w-full rounded-md border border-[#c8b5aa] bg-white px-3.5 py-2 text-sm outline-none"
                 >
                   {CATALOG_DEPARTMENTS.map((d) => (

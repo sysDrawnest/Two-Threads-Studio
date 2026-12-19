@@ -17,10 +17,13 @@ export enum ProductType {
 export enum CatalogDepartment {
   MEN = 'MEN',
   WOMEN = 'WOMEN',
-  UNISEX = 'UNISEX',
   KIDS = 'KIDS',
-  HOME_DECOR = 'HOME_DECOR',
+  HOME_LIVING = 'HOME_LIVING',
+  CRAFT_DIY = 'CRAFT_DIY',
   ART = 'ART',
+  // Legacy DB enum values retained for zero-downtime backward compatibility
+  UNISEX = 'UNISEX',
+  HOME_DECOR = 'HOME_DECOR',
   CRAFT_SUPPLIES = 'CRAFT_SUPPLIES',
   OTHER = 'OTHER'
 }

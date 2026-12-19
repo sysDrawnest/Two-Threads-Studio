@@ -5,7 +5,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { Product } from '../data/products';
 import { productService } from '../services/productService';
 import { reviewService } from '../services/reviewService';
-import { ATTRIBUTE_KEY_LABELS, DEPARTMENT_LABEL_MAP } from '../config/catalogTaxonomy';
+import { ATTRIBUTE_KEY_LABELS, DEPARTMENT_LABEL_MAP, normalizeDepartmentKey } from '../config/catalogTaxonomy';
 import { useCartStore } from '../store/cartStore';
 import { useAddToCart } from '../hooks/useCommerce';
 import { ThumbsUp, ThumbsDown, Star, Image, MessageSquare, Play, RefreshCw } from 'lucide-react';
@@ -413,10 +413,10 @@ const ProductDetail: React.FC = () => {
           <div className="flex flex-col order-2 lg:order-1">
             {/* Department & Category Breadcrumb */}
             <div className="flex flex-wrap items-center gap-2 font-sans text-[11px] tracking-[0.2em] uppercase text-[#8b6f5c] mb-2">
-              {product.department && product.department !== 'OTHER' && (
+              {product.department && product.department !== 'OTHER' && product.department !== 'UNISEX' && (
                 <>
-                  <Link to={`/shop?department=${product.department}`} className="hover:text-[#A34A38] no-underline text-[#8b6f5c]">
-                    {DEPARTMENT_LABEL_MAP[product.department] || product.department}
+                  <Link to={`/shop?department=${normalizeDepartmentKey(product.department)}`} className="hover:text-[#A34A38] no-underline text-[#8b6f5c]">
+                    {DEPARTMENT_LABEL_MAP[normalizeDepartmentKey(product.department)] || DEPARTMENT_LABEL_MAP[product.department] || product.department}
                   </Link>
                   <span>/</span>
                 </>

@@ -28,7 +28,9 @@ const categorySelect = {
 
 const listInclude = {
   category: { select: categorySelect },
+  secondaryCategories: { select: { category: { select: { id: true, name: true, slug: true, department: true } } } },
   collection: { select: { id: true, name: true, slug: true } },
+  additionalCollections: { select: { collection: { select: { id: true, name: true, slug: true } } } },
   media: {
     where: { isPrimary: true },
     select: { id: true, url: true, altText: true, isPrimary: true, sortOrder: true, type: true },
@@ -199,7 +201,23 @@ export const productRepository = {
       });
     }
 
-    if (query.collection) andConditions.push({ collection: { slug: query.collection } });
+    if (query.technique) {
+      andConditions.push({
+        OR: [
+          { technique: { contains: query.technique, mode: 'insensitive' } },
+          { tags: { some: { tag: { name: { contains: query.technique, mode: 'insensitive' } } } } },
+        ],
+      });
+    }
+
+    if (query.collection) {
+      andConditions.push({
+        OR: [
+          { collection: { slug: query.collection } },
+          { additionalCollections: { some: { collection: { slug: query.collection } } } },
+        ],
+      });
+    }
     if (query.tag) andConditions.push({ tags: { some: { tag: { slug: query.tag } } } });
     if (query.isFeatured) andConditions.push({ isFeatured: true });
     if (query.available) andConditions.push({ stockQuantity: { gt: 0 } });

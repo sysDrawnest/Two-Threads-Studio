@@ -56,6 +56,16 @@ const inlineVariantSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+const normalizeDepartmentInput = (val: unknown) => {
+  if (typeof val !== 'string') return val;
+  const upper = val.trim().toUpperCase();
+  if (!upper) return undefined;
+  // Zero-downtime alias mapping: canonical UI departments -> existing DB enum values
+  if (upper === 'HOME_LIVING') return CatalogDepartment.HOME_DECOR;
+  if (upper === 'CRAFT_DIY') return CatalogDepartment.CRAFT_SUPPLIES;
+  return upper;
+};
+
 // ─── Query: List Products (Public) ─────────────────────────────────────────────
 export const listProductsQuerySchema = z.object({
   query: z.object({
@@ -63,10 +73,11 @@ export const listProductsQuerySchema = z.object({
     limit: z.string().optional().default('12').transform(Number).pipe(z.number().int().min(1).max(100)),
     category: z.string().optional(),
     department: z.preprocess(
-      (val) => (typeof val === 'string' && val.trim() ? val.trim().toUpperCase() : undefined),
+      normalizeDepartmentInput,
       z.nativeEnum(CatalogDepartment).optional()
     ),
     productType: z.string().max(100).optional(),
+    technique: z.string().max(100).optional(),
     collection: z.string().optional(),
     tag: z.string().optional(),
     isFeatured: z.enum(['true', 'false']).optional().transform(v => v === 'true'),
@@ -89,7 +100,7 @@ export const adminListProductsQuerySchema = z.object({
     status: z.nativeEnum(ProductStatus).optional(),
     category: z.string().optional(),
     department: z.preprocess(
-      (val) => (typeof val === 'string' && val.trim() ? val.trim().toUpperCase() : undefined),
+      normalizeDepartmentInput,
       z.nativeEnum(CatalogDepartment).optional()
     ),
     productType: z.string().max(100).optional(),
@@ -146,7 +157,7 @@ const productBaseSchema = z.object({
 
   // Flexible Taxonomy & Category-Aware Attributes
   department: z.preprocess(
-    (val) => (typeof val === 'string' && val.trim() ? val.trim().toUpperCase() : undefined),
+    normalizeDepartmentInput,
     z.nativeEnum(CatalogDepartment).nullable().optional()
   ),
   productType: emptyToUndefined(z.string().max(100).trim()),

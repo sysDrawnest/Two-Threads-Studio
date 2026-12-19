@@ -2,7 +2,13 @@ import React, { useState } from 'react';
 import { Tags, Edit, Plus, Trash2, X, Eye, EyeOff, FolderTree } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '../../services/adminService';
-import { CATALOG_DEPARTMENTS, DEPARTMENT_LABEL_MAP, PRODUCT_TYPE_LIST } from '../../config/catalogTaxonomy';
+import {
+  CATALOG_DEPARTMENTS,
+  DEPARTMENT_LABEL_MAP,
+  PRODUCT_TYPE_LIST,
+  normalizeDepartmentKey,
+  toDbDepartment,
+} from '../../config/catalogTaxonomy';
 import { AttributeFieldDefinition, CatalogDepartment } from '../../types/product';
 import {
   AdminTable,
@@ -133,7 +139,7 @@ export const CategoryManagement: React.FC = () => {
     setName(cat.name);
     setDescription(cat.description || '');
     setImage(cat.image || '');
-    setDepartment(cat.department || CatalogDepartment.OTHER);
+    setDepartment(normalizeDepartmentKey(cat.department) as CatalogDepartment);
     setParentId(cat.parentId || '');
     setProductTypeHint(cat.productTypeHint || 'GENERAL');
     setCustomFields(Array.isArray(cat.attributeSchema) ? cat.attributeSchema : []);
@@ -425,8 +431,8 @@ export const CategoryManagement: React.FC = () => {
                     Department / Audience *
                   </label>
                   <select
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value as CatalogDepartment)}
+                    value={normalizeDepartmentKey(department)}
+                    onChange={(e) => setDepartment(toDbDepartment(e.target.value))}
                     className="w-full rounded-md border border-[#c8b5aa] bg-white px-3.5 py-2 text-sm text-[#1f1610] outline-none"
                   >
                     {CATALOG_DEPARTMENTS.map((dept) => (
