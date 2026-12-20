@@ -42,7 +42,16 @@ const ElegantLoader: React.FC = () => (
 const Home = lazy(() => import('./pages/Home'));
 const Shop = lazy(() => import('./pages/Shop'));
 const PremiumCollection = lazy(() => import('./pages/PremiumCollection'));
-const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const ProductDetail = lazy(() =>
+  import('./pages/ProductDetail').catch((err) => {
+    const key = 'tt_chunk_reload';
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1');
+      window.location.reload();
+    }
+    throw err;
+  })
+);
 const Collections = lazy(() => import('./pages/Collections'));
 const Learning = lazy(() => import('./pages/Learning'));
 const TutorialDetail = lazy(() => import('./pages/TutorialDetail'));

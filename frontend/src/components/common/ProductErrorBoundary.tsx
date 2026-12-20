@@ -49,7 +49,14 @@ export class ProductErrorBoundary extends Component<Props, State> {
             <div className="flex flex-wrap items-center justify-center gap-4">
               <button
                 type="button"
-                onClick={() => this.setState({ hasError: false, error: null })}
+                onClick={() => {
+                  const msg = this.state.error?.message || '';
+                  if (msg.includes('dynamically imported module') || msg.includes('Loading chunk')) {
+                    window.location.reload();
+                    return;
+                  }
+                  this.setState({ hasError: false, error: null });
+                }}
                 className="bg-[#1C1C1B] text-[#FAF9F7] border border-[#1C1C1B] px-7 py-3 font-sans text-xs tracking-[0.18em] uppercase cursor-pointer hover:bg-neutral-800 transition-colors"
               >
                 Try Again
