@@ -15,7 +15,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const { isAuthenticated } = useAuth();
 
   const items = cartData?.items || [];
-  const subtotal = cartData?.totals?.subtotal ?? items.reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0);
+  const subtotal = cartData?.totals?.subtotal ?? items.reduce((sum: number, item: CartItemType) => sum + (Number(item.totalPrice) || 0), 0);
 
   return (
     <AnimatePresence>
