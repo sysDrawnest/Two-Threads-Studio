@@ -191,14 +191,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
           )}
         </div>
 
-        {/* Trait pills */}
-        {(product.isHandmade && !isBestSellerCard) && (
-          <div className="flex flex-wrap gap-1 mt-2.5">
-            <span className="font-sans text-[8px] tracking-wide text-[#735947] border border-[#d2c4bc] px-1.5 py-0.5 uppercase">
-              Handmade
-            </span>
-          </div>
-        )}
       </div>
     </Link>
   );

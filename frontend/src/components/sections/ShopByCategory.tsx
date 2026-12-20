@@ -20,14 +20,22 @@ export default function ShopByCategory() {
     placeholderData: mockCategories as Category[],
   });
 
-  const categories: Category[] = (fetchedCategories && fetchedCategories.length > 0)
+  const allCategories: Category[] = (fetchedCategories && fetchedCategories.length > 0)
     ? fetchedCategories
     : mockCategories;
 
-  const featured = categories[0] || mockCategories[0];
-  const topRow = categories.slice(1, 4);
-  const bottomRow = categories.slice(4, 7);
-  const lastCategory = categories[7] || mockCategories[7];
+  // Curated homepage selection: prioritise top-level categories with products, max 8 items
+  const displayCategories: Category[] = React.useMemo(() => {
+    const topLevel = allCategories.filter((c) => !c.parentId);
+    const pool = topLevel.length > 0 ? topLevel : allCategories;
+    const sorted = [...pool].sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
+    return sorted.slice(0, 8);
+  }, [allCategories]);
+
+  const featured = displayCategories[0] || mockCategories[0];
+  const topRow = displayCategories.slice(1, 4);
+  const bottomRow = displayCategories.slice(4, 7);
+  const lastCategory = displayCategories[7];
 
   return (
     <section className="relative bg-[#ede6de] pt-2 pb-6 md:pb-16 px-4 sm:px-6 md:px-16">
@@ -93,9 +101,9 @@ export default function ShopByCategory() {
           )}
         </div>
 
-        {/* Mobile — 2-column grid */}
+        {/* Mobile — compact 2-column grid (curated max 8 categories) */}
         <div className="grid md:hidden grid-cols-2 gap-3">
-          {categories.map((cat, i) => (
+          {displayCategories.map((cat, i) => (
             <motion.div
               key={cat.id}
               initial={{ opacity: 0, y: 20 }}

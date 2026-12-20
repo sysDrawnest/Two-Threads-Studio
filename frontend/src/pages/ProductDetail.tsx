@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import { Skeleton } from '../components/ui/Skeleton';
+import ProductCard from '../components/ui/ProductCard';
 import { Product } from '../data/products';
 import { productService } from '../services/productService';
 import { reviewService } from '../services/reviewService';
@@ -1170,38 +1171,16 @@ const ProductDetail: React.FC = () => {
         </div>
       </section>
 
-      {/* Related Products - Mobile Optimized */}
+      {/* Related Products - Consistent Storefront Grid */}
       {relatedProducts.length > 0 && (
-        <section className="py-16 md:py-20 lg:py-24 px-4 sm:px-6 md:px-16 bg-inverse-on-surface border-t border-neutral-200">
+        <section className="py-12 md:py-20 lg:py-24 px-4 sm:px-6 md:px-16 bg-inverse-on-surface border-t border-neutral-200">
           <div className="max-w-7xl mx-auto">
             <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-8 md:mb-12 text-center">
               You May Also Like
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 justify-center">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
               {relatedProducts.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/shop/${p.slug || p.id}`}
-                  className="group no-underline bg-white cursor-pointer shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-500 flex flex-col h-full rounded-sm"
-                >
-                  <div className="relative h-64 sm:h-72 overflow-hidden bg-[#FAF9F7] rounded-t-sm">
-                    <img
-                      src={p.images[0]}
-                      alt={p.name}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="p-4 md:p-6">
-                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-0">
-                      <h4 className="font-serif text-base md:text-lg font-normal text-[#1C1C1B] group-hover:text-[#A34A38] transition-colors">
-                        {p.name}
-                      </h4>
-                      <span className="font-sans text-sm font-semibold text-[#1C1C1B]">
-                        ₹{p.price.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           </div>
