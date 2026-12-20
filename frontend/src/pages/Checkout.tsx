@@ -334,7 +334,7 @@ const Checkout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1B] flex flex-col font-sans selection:bg-[#F9ECE9] selection:text-[#A34A38]">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1C1B] flex flex-col font-sans selection:bg-[#F9ECE9] selection:text-[#A34A38] pb-28 md:pb-32">
       
       {/* Processing Modal Overlay */}
       {isProcessing && (
