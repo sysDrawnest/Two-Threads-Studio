@@ -8,7 +8,7 @@ import { reviewService } from '../services/reviewService';
 import { ATTRIBUTE_KEY_LABELS, DEPARTMENT_LABEL_MAP, normalizeDepartmentKey } from '../config/catalogTaxonomy';
 import { useCartStore } from '../store/cartStore';
 import { useAddToCart } from '../hooks/useCommerce';
-import { ThumbsUp, ThumbsDown, Star, Image, MessageSquare, Play, RefreshCw } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Star, Image, MessageSquare, Play, RefreshCw, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const FALLBACK_PRODUCT_IMAGE =
@@ -55,6 +55,7 @@ const ProductDetail: React.FC = () => {
   const [retryToken, setRetryToken] = useState(0);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [activeImage, setActiveImage] = useState(0);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const addToCartMutation = useAddToCart();
   const setCartOpen = useCartStore(state => state.setCartOpen);
 
@@ -193,13 +194,38 @@ const ProductDetail: React.FC = () => {
 
   const specEntries = useMemo(() => {
     const attrs = product?.attributes || {};
+    const hiddenKeys = new Set(['sizeGuide', 'sizesOffered', 'sku']);
+    const seenCanonical = new Set<string>();
+
+    const canonicalizeKey = (k: string) => {
+      if (k === 'collarStyle' || k === 'collarType') return 'collar';
+      if (k === 'sleeveStyle' || k === 'sleeveType') return 'sleeve';
+      return k;
+    };
+
+    const labelOverrides: Record<string, string> = {
+      collar: 'Collar',
+      sleeve: 'Sleeve',
+      embroideryType: 'Embroidery',
+      embroideryPlacement: 'Placement',
+    };
+
     return Object.entries(attrs)
-      .filter(([, v]) => v !== undefined && v !== null && v !== '')
-      .map(([k, v]) => ({
-        key: k,
-        label: ATTRIBUTE_KEY_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
-        value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v),
-      }));
+      .filter(([k, v]) => !hiddenKeys.has(k) && v !== undefined && v !== null && v !== '')
+      .reduce<Array<{ key: string; label: string; value: string }>>((acc, [k, v]) => {
+        const canon = canonicalizeKey(k);
+        if (seenCanonical.has(canon)) return acc;
+        seenCanonical.add(canon);
+        acc.push({
+          key: canon,
+          label:
+            labelOverrides[canon] ||
+            ATTRIBUTE_KEY_LABELS[k] ||
+            k.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
+          value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v),
+        });
+        return acc;
+      }, []);
   }, [product?.attributes]);
 
   const handleVoteHelpful = async (reviewId: string, isHelpful: boolean) => {
@@ -475,9 +501,6 @@ const ProductDetail: React.FC = () => {
                   <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">
                     Select {selectedVariant?.name || 'Option'}
                   </span>
-                  {selectedVariant?.sku && (
-                    <span className="font-mono text-[10px] text-neutral-400">SKU: {selectedVariant.sku}</span>
-                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {activeVariants.map((variant) => {
@@ -510,23 +533,34 @@ const ProductDetail: React.FC = () => {
               </div>
             )}
 
-            {/* Category-Aware Product Specifications */}
-            {(specEntries.length > 0 || product.sku || product.careInstructions) && (
-              <div className="flex flex-col gap-2.5 border-y border-neutral-200 py-4 md:py-5 mb-5">
-                {specEntries.map((spec) => (
-                  <div key={spec.key} className="flex justify-between items-baseline gap-4">
-                    <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">
-                      {spec.label}
-                    </span>
-                    <span className="font-sans text-sm text-[#1C1C1B] text-right">{spec.value}</span>
-                  </div>
-                ))}
-                {(selectedVariant?.sku || product.sku) && (
-                  <div className="flex justify-between items-baseline gap-4">
-                    <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">SKU</span>
-                    <span className="font-mono text-xs text-neutral-600">
-                      {selectedVariant?.sku || product.sku}
-                    </span>
+            {/* Collapsible Product Details */}
+            {specEntries.length > 0 && (
+              <div className="border-y border-neutral-200 mb-5">
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen((prev) => !prev)}
+                  className="w-full py-4 flex items-center justify-between text-left cursor-pointer"
+                  aria-expanded={detailsOpen}
+                >
+                  <span className="font-serif text-base md:text-lg text-[#1C1C1B]">
+                    Product Details
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-neutral-500 transition-transform duration-200 ${
+                      detailsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {detailsOpen && (
+                  <div className="pb-4 flex flex-col gap-2.5">
+                    {specEntries.map((spec) => (
+                      <div key={spec.key} className="flex justify-between items-baseline gap-4">
+                        <span className="font-sans text-xs uppercase tracking-wider text-neutral-500">
+                          {spec.label}
+                        </span>
+                        <span className="font-sans text-sm text-[#1C1C1B] text-right">{spec.value}</span>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -798,10 +832,25 @@ const ProductDetail: React.FC = () => {
             <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-6 border-b border-neutral-200 pb-3 md:pb-4">
               Craft &amp; Care
             </h3>
-            <p className="font-sans text-sm text-[#5a4a3f] leading-loose">
-              {product.careInstructions ||
-                'Crafted in small batches by studio artisans. Follow the enclosed garment or textile care guide to preserve colour, texture, and finish.'}
-            </p>
+            {(() => {
+              const rawCare =
+                product.careInstructions ||
+                'Crafted in small batches by studio artisans.\nFollow the enclosed garment or textile care guide to preserve colour, texture, and finish.';
+              const careBullets = rawCare
+                .split(/\r?\n/)
+                .map((line) => line.trim().replace(/^[-•*]\s*/, ''))
+                .filter(Boolean);
+              return (
+                <ul className="list-none p-0 flex flex-col gap-3">
+                  {careBullets.map((item, i) => (
+                    <li key={i} className="flex gap-3 items-start font-sans text-sm text-[#5a4a3f]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A34A38] mt-2 flex-shrink-0" />
+                      <span className="leading-relaxed">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
           </div>
           <div>
             <h3 className="font-serif text-2xl md:text-3xl font-light text-[#1C1C1B] mb-6 md:mb-8 border-b border-neutral-200 pb-3 md:pb-4">
