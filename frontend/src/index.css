@@ -215,3 +215,27 @@ code {
     transform: rotateY(180deg);
   }
 }
+
+/* Dark Mode Form Controls & Native Dropdowns */
+.dark {
+  color-scheme: dark;
+}
+
+.dark select,
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark textarea {
+  background-color: #1a1613 !important;
+  color: #f5f0eb !important;
+  border-color: #3d332b !important;
+}
+
+.dark select option,
+.dark select optgroup {
+  background-color: #1a1613;
+  color: #f5f0eb;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #9c8b7e !important;
+}

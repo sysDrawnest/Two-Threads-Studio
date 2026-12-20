@@ -594,6 +594,16 @@ export const ProductForm: React.FC = () => {
     setProduct((prev) => ({ ...prev, ogImageUrl: galleryImages[index].url }));
   };
 
+  const handleMoveImage = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= galleryImages.length || fromIndex === toIndex) return;
+    setGalleryImages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next.map((img, i) => ({ ...img, sortOrder: i }));
+    });
+  };
+
   // Quick Category Creation (fixed response unwrap + React Query invalidation)
   const handleQuickCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1284,13 +1294,42 @@ export const ProductForm: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {galleryImages.map((img, idx) => (
                     <div
-                      key={idx}
-                      className={`relative group rounded-lg overflow-hidden border aspect-[4/5] ${
+                      key={`${img.url}-${idx}`}
+                      draggable
+                      onDragStart={(e) => e.dataTransfer.setData('text/plain', String(idx))}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const fromIdx = Number(e.dataTransfer.getData('text/plain'));
+                        if (!Number.isNaN(fromIdx)) handleMoveImage(fromIdx, idx);
+                      }}
+                      className={`relative group rounded-lg overflow-hidden border aspect-[4/5] cursor-grab active:cursor-grabbing ${
                         img.isPrimary ? 'border-[#2e7d32] ring-2 ring-[#2e7d32]/30' : 'border-[#c8b5aa]/50'
                       }`}
                     >
                       <img src={img.url} alt={`Product ${idx}`} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-2">
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => handleMoveImage(idx, idx - 1)}
+                            title="Move left"
+                            className="px-2 py-1 bg-white/90 text-[#1f1610] text-xs font-bold rounded disabled:opacity-30"
+                          >
+                            &larr;
+                          </button>
+                          <span className="text-[10px] font-mono text-white px-1">#{idx + 1}</span>
+                          <button
+                            type="button"
+                            disabled={idx === galleryImages.length - 1}
+                            onClick={() => handleMoveImage(idx, idx + 1)}
+                            title="Move right"
+                            className="px-2 py-1 bg-white/90 text-[#1f1610] text-xs font-bold rounded disabled:opacity-30"
+                          >
+                            &rarr;
+                          </button>
+                        </div>
                         {!img.isPrimary && (
                           <button
                             type="button"
