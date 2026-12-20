@@ -29,7 +29,7 @@ import toast from 'react-hot-toast';
 export const CategoryManagement: React.FC = () => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState(''); // '' | 'active' | 'inactive'
+  const [status, setStatus] = useState('active'); // 'active' | '' | 'inactive'
   const [departmentFilter, setDepartmentFilter] = useState('');
 
   // Modal states
@@ -204,7 +204,7 @@ export const CategoryManagement: React.FC = () => {
       name: name.trim(),
       description: description.trim() || null,
       image: image.trim() || null,
-      department,
+      department: toDbDepartment(department),
       parentId: parentId || null,
       productTypeHint: productTypeHint || 'GENERAL',
       attributeSchema: sanitizedCustomFields.length > 0 ? sanitizedCustomFields : null,
@@ -219,18 +219,39 @@ export const CategoryManagement: React.FC = () => {
     }
   };
 
-  const filteredCategories = categories.filter((cat: any) => {
-    const matchesSearch =
-      cat.name.toLowerCase().includes(search.toLowerCase()) ||
-      (cat.description && cat.description.toLowerCase().includes(search.toLowerCase())) ||
-      (cat.slug && cat.slug.toLowerCase().includes(search.toLowerCase()));
+  const filteredCategories = categories
+    .filter((cat: any) => {
+      const matchesSearch =
+        cat.name.toLowerCase().includes(search.toLowerCase()) ||
+        (cat.description && cat.description.toLowerCase().includes(search.toLowerCase())) ||
+        (cat.slug && cat.slug.toLowerCase().includes(search.toLowerCase()));
 
-    const matchesDepartment = !departmentFilter || cat.department === departmentFilter;
+      const matchesDepartment =
+        !departmentFilter ||
+        normalizeDepartmentKey(cat.department) === normalizeDepartmentKey(departmentFilter);
 
-    if (status === 'active') return matchesSearch && matchesDepartment && cat.isActive === true;
-    if (status === 'inactive') return matchesSearch && matchesDepartment && cat.isActive === false;
-    return matchesSearch && matchesDepartment;
-  });
+      if (status === 'active') return matchesSearch && matchesDepartment && cat.isActive === true;
+      if (status === 'inactive') return matchesSearch && matchesDepartment && cat.isActive === false;
+      return matchesSearch && matchesDepartment;
+    })
+    .sort((a: any, b: any) => {
+      const deptA = normalizeDepartmentKey(a.department);
+      const deptB = normalizeDepartmentKey(b.department);
+      if (deptA !== deptB) return deptA.localeCompare(deptB);
+      const groupA = a.parent?.name || a.name;
+      const groupB = b.parent?.name || b.name;
+      if (groupA !== groupB) return groupA.localeCompare(groupB);
+      if (!a.parent && b.parent) return -1;
+      if (a.parent && !b.parent) return 1;
+      return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+    });
+
+  const departmentCounts = CATALOG_DEPARTMENTS.reduce((acc, dept) => {
+    acc[dept.value] = categories.filter(
+      (c: any) => c.isActive !== false && normalizeDepartmentKey(c.department) === dept.value
+    ).length;
+    return acc;
+  }, {} as Record<string, number>);
 
   const parentCandidates = categories.filter(
     (c: any) => !editingCategory || c.id !== editingCategory.id
@@ -252,6 +273,38 @@ export const CategoryManagement: React.FC = () => {
           <Plus className="h-4 w-4" />
           Add Category
         </button>
+      </div>
+
+      {/* Six Canonical Departments Quick Switcher */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setDepartmentFilter('')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+            !departmentFilter
+              ? 'bg-primary-container text-white border-primary-container'
+              : 'bg-background text-primary-container border-outline-variant hover:bg-surface-container'
+          }`}
+        >
+          All Departments ({categories.filter((c: any) => c.isActive !== false).length})
+        </button>
+        {CATALOG_DEPARTMENTS.map((dept) => {
+          const isSelected = departmentFilter === dept.value;
+          return (
+            <button
+              key={dept.value}
+              type="button"
+              onClick={() => setDepartmentFilter(isSelected ? '' : dept.value)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                isSelected
+                  ? 'bg-primary-container text-white border-primary-container'
+                  : 'bg-background text-primary-container border-outline-variant hover:bg-surface-container'
+              }`}
+            >
+              {dept.shortLabel} ({departmentCounts[dept.value] ?? 0})
+            </button>
+          );
+        })}
       </div>
 
       <div className="rounded-xl border border-outline-variant bg-background overflow-hidden">
@@ -349,7 +402,7 @@ export const CategoryManagement: React.FC = () => {
                     </AdminTableCell>
                     <AdminTableCell>
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-container text-xs font-medium text-primary-container">
-                        {DEPARTMENT_LABEL_MAP[cat.department] || cat.department || 'Other'}
+                        {DEPARTMENT_LABEL_MAP[normalizeDepartmentKey(cat.department)] || DEPARTMENT_LABEL_MAP[cat.department] || cat.department || 'Other'}
                       </span>
                     </AdminTableCell>
                     <AdminTableCell className="text-xs text-on-secondary-container">
@@ -457,7 +510,7 @@ export const CategoryManagement: React.FC = () => {
                     <option value="">— Top-Level Category —</option>
                     {parentCandidates.map((c: any) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} ({DEPARTMENT_LABEL_MAP[c.department] || 'Other'})
+                        {c.name} ({DEPARTMENT_LABEL_MAP[normalizeDepartmentKey(c.department)] || 'Other'})
                       </option>
                     ))}
                   </select>

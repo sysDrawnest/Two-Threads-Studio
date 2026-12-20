@@ -4,17 +4,15 @@ import prisma from '../src/prisma/index';
 async function main() {
   console.log('🌱 Seeding Phase 3 catalog data...');
 
-  // ─── Categories ─────────────────────────────────────────────────────────────
+  // ─── Categories (Aligned with 6-Department Taxonomy) ────────────────────────
   const categories = await Promise.all([
-    prisma.category.upsert({ where: { slug: 'embroidery-kits' }, create: { id: 'cat1', name: 'Embroidery Kits', slug: 'embroidery-kits', image: 'https://images.unsplash.com/photo-1584446927514-633215c0e0b3?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 1 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'crochet' }, create: { id: 'cat2', name: 'Crochet', slug: 'crochet', image: 'https://images.unsplash.com/photo-1617896848219-aab8a02eed8c?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 2 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'lippan-art' }, create: { id: 'cat3', name: 'Lippan Art', slug: 'lippan-art', image: 'https://images.unsplash.com/photo-1563453392212-326f5e854473?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 3 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'macrame' }, create: { id: 'cat4', name: 'Macramé', slug: 'macrame', image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 4 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'handkerchiefs' }, create: { id: 'cat5', name: 'Handkerchiefs', slug: 'handkerchiefs', image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 5 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'diy-kits' }, create: { id: 'cat6', name: 'DIY Kits', slug: 'diy-kits', image: 'https://images.unsplash.com/photo-1611486212557-88be5ff6f941?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 6 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'home-decor' }, create: { id: 'cat7', name: 'Home Decor', slug: 'home-decor', image: 'https://images.unsplash.com/photo-1600335895229-6f755ef92cbf?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 7 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'gifts' }, create: { id: 'cat8', name: 'Gift Collection', slug: 'gifts', image: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 8 }, update: {} }),
-    prisma.category.upsert({ where: { slug: 'clothing' }, create: { id: 'cat9', name: 'Clothing', slug: 'clothing', description: 'Clothing and handcrafted wearable pieces.', image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 9 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'embroidery-kits' }, create: { id: 'cat1', name: 'Embroidery Kits', slug: 'embroidery-kits', department: 'CRAFT_SUPPLIES', productTypeHint: 'DIY_KIT', image: 'https://images.unsplash.com/photo-1584446927514-633215c0e0b3?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 1 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'lippan-art' }, create: { id: 'cat3', name: 'Lippan Art', slug: 'lippan-art', department: 'ART', productTypeHint: 'LIPPAN_ART', image: 'https://images.unsplash.com/photo-1563453392212-326f5e854473?q=80&w=800&auto=format&fit=crop', isActive: true, sortOrder: 2 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'shirts' }, create: { name: 'Shirts', slug: 'shirts', department: 'MEN', productTypeHint: 'SHIRT', isActive: true, sortOrder: 3 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'crochet-clothing' }, create: { name: 'Crochet Clothing', slug: 'crochet-clothing', department: 'WOMEN', productTypeHint: 'DRESS', isActive: true, sortOrder: 4 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'handmade-bouquets' }, create: { name: 'Handmade Bouquets', slug: 'handmade-bouquets', department: 'HOME_DECOR', productTypeHint: 'HOME_DECOR', isActive: true, sortOrder: 5 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'wall-decor' }, create: { name: 'Wall Décor', slug: 'wall-decor', department: 'HOME_DECOR', productTypeHint: 'HOME_DECOR', isActive: true, sortOrder: 6 }, update: {} }),
+    prisma.category.upsert({ where: { slug: 'textile-art' }, create: { name: 'Textile Art', slug: 'textile-art', department: 'ART', productTypeHint: 'HOME_DECOR', isActive: true, sortOrder: 7 }, update: {} }),
   ]);
   console.log(`✅ ${categories.length} categories seeded`);
 
