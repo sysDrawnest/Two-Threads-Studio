@@ -15,7 +15,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const { isAuthenticated } = useAuth();
 
   const items = cartData?.items || [];
-  const grandTotal = cartData?.totals?.grandTotal || 0;
+  const subtotal = cartData?.totals?.subtotal ?? items.reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0);
 
   return (
     <AnimatePresence>
@@ -76,7 +76,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               <div className="p-6 border-t border-neutral-200 bg-[#FAF9F7]">
                 <div className="flex justify-between items-center mb-6">
                   <span className="font-sans text-xs uppercase tracking-widest text-neutral-500 font-mono">Subtotal</span>
-                  <span className="font-sans text-xl font-bold text-[#1C1C1B]">₹{grandTotal.toLocaleString()}</span>
+                  <span className="font-sans text-xl font-bold text-[#1C1C1B]">₹{subtotal.toLocaleString()}</span>
                 </div>
                 <p className="font-sans text-[11px] text-neutral-500 mb-6 text-center">
                   Shipping and taxes calculated at checkout.
