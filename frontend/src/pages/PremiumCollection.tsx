@@ -6,10 +6,8 @@ import { productService } from '../services/productService';
 import { useWishlist, useAddToWishlist, useRemoveFromWishlist } from '../hooks/useCommerce';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
 import { ArrowRight, Heart, ArrowDown, SlidersHorizontal, X } from 'lucide-react';
+import WomensCollectionContent from '../components/sections/WomensCollectionContent';
 
-import imgCrochetTop from '../assets/Woman_wearing_crochet_jacket_2K_202608051414-Recovered.webp';
-import imgHandbag from '../assets/Woman_carrying_wool_handbag_2K_202607141446.webp';
-import imgHandbag2 from '../assets/Woman_holding_wool_handbag_2K_202607141448.webp';
 import imgMenswearHero from '../assets/Man_wearing_linen_shirt_in_202608100224.jpeg';
 import imgWomenswearHero from '../assets/Woman02608100225.jpeg';
 
@@ -133,96 +131,7 @@ const COLLECTION_CONFIGS: Record<string, CollectionConfig> = {
     statementHeadline: 'Made to be remembered.',
     statementBody: 'An editorial collection of hand-embroidered, crochet, and heirloom pieces designed to command the room with timeless grace.',
     heroImage: imgWomenswearHero,
-    fallbackProducts: [
-      {
-        id: 'womens-prod-1',
-        name: 'The Ethereal Crochet Jacket',
-        price: 4299,
-        mrp: 5499,
-        category: 'Crochet' as any,
-        productCategory: 'Crochet' as any,
-        collection: 'Cottage' as any,
-        difficulty: 'Advanced',
-        badge: 'Limited' as any,
-        images: [imgCrochetTop],
-        description: 'An open-knit masterpiece that dances between transparency and texture.',
-        story: 'Handmade by women artisan collectives in Uttar Pradesh using heirloom crochet techniques.',
-        materialsIncluded: ['100% Mercerized Cotton'],
-        estimatedTime: 'Handmade in 28 hrs',
-        reviews: [],
-        rating: 5.0,
-        reviewCount: 42,
-        stock: 'In Stock',
-        isHandmade: true,
-        isSustainable: true
-      },
-      {
-        id: 'womens-prod-2',
-        name: 'The Tapestry Leather Handbag',
-        price: 4999,
-        mrp: 6499,
-        category: 'Handbag' as any,
-        productCategory: 'Handbags' as any,
-        collection: 'Linen' as any,
-        difficulty: 'Intermediate',
-        badge: 'Trending' as any,
-        images: [imgHandbag],
-        description: 'Structured shoulder bag with hand-knitted wool front panel and brass hardware.',
-        story: 'Combines traditional Himachal wool weave with modern leathercrafting.',
-        materialsIncluded: ['Pure Wool', 'Grain Leather', 'Brass Clasp'],
-        estimatedTime: 'Handmade in 22 hrs',
-        reviews: [],
-        rating: 4.9,
-        reviewCount: 31,
-        stock: 'In Stock',
-        isHandmade: true,
-        isSustainable: true
-      },
-      {
-        id: 'womens-prod-3',
-        name: 'The Heirloom Resort Dress',
-        price: 6999,
-        mrp: 8999,
-        category: 'Crochet' as any,
-        productCategory: 'Crochet' as any,
-        collection: 'Seasonal' as any,
-        difficulty: 'Advanced',
-        badge: 'Limited' as any,
-        images: [imgHandbag2],
-        description: 'Floor-length luxury resort dress with delicate floral motif crochet lattice.',
-        story: 'Each dress is crafted by a single master artisan to preserve pattern continuity.',
-        materialsIncluded: ['Organic Cotton Yarn'],
-        estimatedTime: 'Handmade in 40 hrs',
-        reviews: [],
-        rating: 5.0,
-        reviewCount: 18,
-        stock: 'Low Stock',
-        isHandmade: true,
-        isSustainable: true
-      },
-      {
-        id: 'womens-prod-4',
-        name: 'The Artisan Crochet Bikini Set',
-        price: 3799,
-        mrp: 4799,
-        category: 'Crochet' as any,
-        productCategory: 'Crochet' as any,
-        collection: 'Wellness' as any,
-        difficulty: 'Intermediate',
-        badge: 'New' as any,
-        images: ['https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800&auto=format&fit=crop'],
-        description: 'Hand-crocheted luxury swimwear set with adjustable beaded side ties.',
-        story: 'Water-friendly treated cotton yarn designed for resort lifestyle.',
-        materialsIncluded: ['Water-Resistant Cotton Yarn', 'Wood Beads'],
-        estimatedTime: 'Handmade in 18 hrs',
-        reviews: [],
-        rating: 4.8,
-        reviewCount: 29,
-        stock: 'In Stock',
-        isHandmade: true,
-        isSustainable: true
-      }
-    ]
+    fallbackProducts: [],
   }
 };
 
@@ -309,19 +218,17 @@ export default function PremiumCollection() {
     e.stopPropagation();
 
     if (isWishlisted(productId)) {
-      const item = wishlistItems?.find((i: any) => i.productId === productId);
-      if (item) {
-        removeFromWishlist.mutate(item.id);
-      }
+      removeFromWishlist.mutate(productId);
     } else {
       addToWishlist.mutate(productId);
     }
   };
 
-  // Fetch catalog products for Men / Women department or fallback
+  // Fetch catalog products for Menswear only (Womenswear uses WomensCollectionContent via React Query)
   useEffect(() => {
+    if (collectionKey === 'womenswear') return;
     let isMounted = true;
-    const targetDept = collectionKey === 'menswear' ? 'MEN' : 'WOMEN';
+    const targetDept = 'MEN';
 
     Promise.all([
       productService.getProducts({ department: targetDept, limit: 50 }).catch(() => ({ products: [], total: 0 })),
@@ -411,7 +318,7 @@ export default function PremiumCollection() {
 
           <ScrollReveal direction="up" delay={0.3}>
             <a
-              href="#collection-statement"
+              href={collectionKey === 'womenswear' ? '#explore-collection' : '#collection-statement'}
               className="inline-flex items-center gap-2 bg-[#FAF9F7] text-[#1C1C1B] px-8 py-3.5 rounded-full font-sans text-xs tracking-[0.22em] uppercase font-semibold hover:bg-[#A34A38] hover:text-white transition-all shadow-lg"
             >
               DISCOVER
@@ -421,6 +328,10 @@ export default function PremiumCollection() {
         </div>
       </section>
 
+      {collectionKey === 'womenswear' ? (
+        <WomensCollectionContent />
+      ) : (
+        <>
       {/* ─────────────────────────────────────────────────────────────────────────────
           01 — COLLECTION STATEMENT (Quiet Editorial Introduction)
          ───────────────────────────────────────────────────────────────────────────── */}
@@ -646,6 +557,8 @@ export default function PremiumCollection() {
             </button>
           </div>
         </div>
+      )}
+        </>
       )}
     </PageContainer>
   );

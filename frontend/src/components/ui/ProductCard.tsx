@@ -8,6 +8,9 @@ interface ProductCardProps {
   product: Product;
   className?: string;
   isBestSeller?: boolean;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (e: React.MouseEvent) => void;
+  onAddToCart?: (e: React.MouseEvent) => void;
 }
 
 const badgeConfig: Record<string, { bg: string; text: string; label: string }> = {
@@ -24,11 +27,19 @@ const stockConfig = {
   'Out of Stock': { dot: 'bg-red-400', label: 'Out of Stock' },
 };
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '', isBestSeller = false }) => {
-  const [wishlisted, setWishlisted] = useState(false);
+export const ProductCard: React.FC<ProductCardProps> = ({
+  product,
+  className = '',
+  isBestSeller = false,
+  isWishlisted,
+  onToggleWishlist,
+  onAddToCart,
+}) => {
+  const [localWishlisted, setLocalWishlisted] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
+  const wishlisted = isWishlisted !== undefined ? isWishlisted : localWishlisted;
   const isBestSellerCard = isBestSeller || product.badge === 'Best Seller';
 
   // Only calculate discount percentage if explicitly applied by admin from coupon/promotion
@@ -41,13 +52,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className = '
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    if (onAddToCart) {
+      onAddToCart(e);
+      return;
+    }
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 1800);
   };
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
-    setWishlisted((prev) => !prev);
+    e.stopPropagation();
+    if (onToggleWishlist) {
+      onToggleWishlist(e);
+      return;
+    }
+    setLocalWishlisted((prev) => !prev);
   };
 
   const showBadges = !isBestSellerCard || product.hasCouponOffer;
