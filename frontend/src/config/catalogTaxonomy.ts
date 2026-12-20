@@ -154,13 +154,10 @@ export const PROPOSED_CATEGORY_HIERARCHY: Record<
   Array<{ name: string; productTypeHint?: string; children: string[] }>
 > = {
   MEN: [
-    { name: 'Shirts', productTypeHint: 'SHIRT', children: ['Hand-Embroidered Shirts', 'Other Handmade Shirts'] },
-    { name: 'T-shirts', productTypeHint: 'SHIRT', children: ['Hand-Embroidered T-shirts', 'Other Handmade T-shirts'] },
-    { name: 'Kurtas', productTypeHint: 'SHIRT', children: ['Hand-Embroidered Kurtas', 'Other Handmade Kurtas'] },
+    { name: 'Shirts', productTypeHint: 'SHIRT', children: [] },
+    { name: 'Kurtas', productTypeHint: 'SHIRT', children: [] },
     { name: 'Pants & Trousers', productTypeHint: 'APPAREL', children: [] },
-    { name: 'Knitwear', productTypeHint: 'SWEATER', children: ['Handmade Sweaters', 'Handmade Cardigans'] },
-    { name: 'Outerwear', productTypeHint: 'APPAREL', children: ['Handmade Jackets', 'Handmade Coats'] },
-    { name: 'Accessories', productTypeHint: 'HANDKERCHIEF', children: ['Handkerchiefs', 'Handmade Accessories', 'Other Accessories'] },
+    { name: 'Handkerchiefs', productTypeHint: 'HANDKERCHIEF', children: [] },
   ],
   WOMEN: [
     {
@@ -186,12 +183,11 @@ export const PROPOSED_CATEGORY_HIERARCHY: Record<
     },
   ],
   KIDS: [
-    { name: 'Tops & T-shirts', productTypeHint: 'APPAREL', children: [] },
+    { name: 'Baby Clothing Sets', productTypeHint: 'APPAREL', children: [] },
+    { name: 'Tops', productTypeHint: 'APPAREL', children: [] },
     { name: 'Shirts', productTypeHint: 'SHIRT', children: [] },
-    { name: 'Dresses', productTypeHint: 'DRESS', children: [] },
-    { name: 'Bottomwear', productTypeHint: 'APPAREL', children: ['Pants', 'Trousers', 'Shorts', 'Skirts'] },
-    { name: 'Knitwear', productTypeHint: 'SWEATER', children: ['Sweaters', 'Cardigans'] },
-    { name: 'Accessories', productTypeHint: 'HANDKERCHIEF', children: ['Bags', 'Handkerchiefs', 'Other Handmade Accessories'] },
+    { name: 'Bottomwear', productTypeHint: 'APPAREL', children: [] },
+    { name: 'Toys', productTypeHint: 'GENERAL', children: [] },
   ],
   HOME_LIVING: [
     { name: 'Textile Décor', productTypeHint: 'HOME_DECOR', children: ['Cushion Covers', 'Table Linen', 'Fabric Décor'] },
