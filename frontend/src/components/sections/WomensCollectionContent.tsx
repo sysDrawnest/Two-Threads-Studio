@@ -271,33 +271,54 @@ export const WomensCollectionContent: React.FC = () => {
   return (
     <>
       {/* ─────────────────────────────────────────────────────────────────────
-          SECTION 1: EXPLORE THE COLLECTION (Live Women's Categories)
+          SECTION 2: SHORT INTRODUCTORY TEXT
+         ───────────────────────────────────────────────────────────────────── */}
+      <section className="pt-14 pb-8 md:pt-20 md:pb-10 px-4 sm:px-6 md:px-14 bg-[#f5f0eb] text-center">
+        <div className="max-w-2xl mx-auto">
+          <ScrollReveal direction="up">
+            <span className="font-sans text-[10px] tracking-[0.32em] uppercase text-[#8b6f5c] font-semibold block mb-2.5">
+              The Women&apos;s Collection
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-light text-[#2d2520] tracking-tight leading-tight">
+              Made by hand. Made to be cherished.
+            </h2>
+            <p className="font-sans text-xs sm:text-sm text-[#6b5a4e] mt-3 max-w-xl mx-auto leading-relaxed">
+              Explore thoughtfully handcrafted crochet pieces, where every stitch brings texture, character and individuality.
+            </p>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────────────
+          SECTION 3: EXPLORE BY CATEGORY (Rectangular Dynamic Category Cards)
          ───────────────────────────────────────────────────────────────────── */}
       <section
         id="explore-collection"
-        className="py-14 md:py-20 px-4 sm:px-6 md:px-14 bg-[#f5f0eb]"
+        className="pt-6 pb-14 md:pt-8 md:pb-20 px-4 sm:px-6 md:px-14 bg-[#f5f0eb]"
       >
         <div className="max-w-7xl mx-auto">
-          <ScrollReveal direction="up" className="text-center mb-10 md:mb-12">
-            <span className="font-sans text-[10px] tracking-[0.32em] uppercase text-[#8b6f5c] font-semibold block mb-2">
-              Shop by Category
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-light text-[#2d2520] tracking-tight">
-              Explore the Collection
-            </h2>
-            <p className="font-sans text-xs sm:text-sm text-[#6b5a4e] mt-3 max-w-xl mx-auto leading-relaxed">
-              Discover handcrafted crochet fashion, made with creativity and care.
-            </p>
-          </ScrollReveal>
+          <div className="flex items-end justify-between gap-4 mb-6 md:mb-8 pb-3 border-b border-[#2d2520]/10">
+            <h3 className="font-serif text-xl sm:text-2xl md:text-3xl font-light text-[#2d2520]">
+              Explore by category
+            </h3>
+            <button
+              type="button"
+              onClick={() => selectCategory('all', true)}
+              className="inline-flex items-center gap-1.5 font-sans text-[10px] sm:text-xs tracking-[0.2em] uppercase text-[#8b6f5c] hover:text-[#2d2520] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>View All Products</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
 
           {categoriesLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[4/5] w-full" />
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 sm:h-32 w-full" />
               ))}
             </div>
           ) : browseCategories.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
               {browseCategories.map((cat) => {
                 const isSelected = selectedCategorySlug === cat.slug.toLowerCase();
                 return (
@@ -305,49 +326,55 @@ export const WomensCollectionContent: React.FC = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => selectCategory(isSelected ? 'all' : cat.slug, true)}
-                    className={`group text-left bg-white border transition-all duration-300 overflow-hidden cursor-pointer flex flex-col ${
+                    className={`group relative text-left overflow-hidden border transition-all duration-300 cursor-pointer min-h-[112px] sm:min-h-[136px] flex flex-col justify-between p-4 sm:p-6 ${
                       isSelected
-                        ? 'border-[#2d2520] ring-1 ring-[#2d2520]'
-                        : 'border-[#e3dad1] hover:border-[#8b6f5c]'
+                        ? 'bg-[#2d2520] border-[#2d2520] text-[#f5f0eb]'
+                        : 'bg-[#ede6de] border-[#ddd2c6] hover:border-[#8b6f5c] text-[#2d2520]'
                     }`}
                   >
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#ede6de]">
-                      {cat.image ? (
+                    {cat.image && (
+                      <>
                         <img
                           src={cat.image}
-                          alt={cat.name}
+                          alt=""
                           loading="lazy"
-                          className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                          aria-hidden="true"
+                          className="absolute inset-0 w-full h-full object-cover object-center opacity-20 group-hover:opacity-30 group-hover:scale-105 transition-all duration-700"
                         />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-5 text-center bg-gradient-to-br from-[#ede6de] to-[#e2d8ce]">
-                          <span className="font-sans text-[9px] tracking-[0.25em] uppercase text-[#8b6f5c] mb-2">
-                            Crochet
-                          </span>
-                          <span className="font-serif text-xl sm:text-2xl font-light text-[#2d2520] leading-snug">
-                            {cat.name}
-                          </span>
-                        </div>
-                      )}
+                        <div
+                          className={`absolute inset-0 ${
+                            isSelected ? 'bg-[#2d2520]/80' : 'bg-[#f5f0eb]/75 group-hover:bg-[#ede6de]/65'
+                          } transition-colors duration-300`}
+                        />
+                      </>
+                    )}
+
+                    <div className="relative z-10 flex items-start justify-between gap-2">
+                      <h4 className="font-serif text-lg sm:text-xl md:text-2xl font-normal leading-snug">
+                        {cat.name}
+                      </h4>
                       {isSelected && (
-                        <span className="absolute top-2.5 left-2.5 bg-[#2d2520] text-[#f5f0eb] font-sans text-[9px] tracking-[0.18em] uppercase px-2 py-0.5">
-                          Selected
+                        <span className="font-sans text-[8px] tracking-[0.18em] uppercase bg-[#f5f0eb] text-[#2d2520] px-1.5 py-0.5 shrink-0">
+                          Active
                         </span>
                       )}
                     </div>
-                    <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between gap-1.5">
-                      <div>
-                        <h3 className="font-serif text-base sm:text-lg text-[#2d2520] leading-snug group-hover:text-[#8b6f5c] transition-colors">
-                          {cat.name}
-                        </h3>
-                        {cat.description && (
-                          <p className="font-sans text-[11px] text-[#6b5a4e] line-clamp-2 mt-1">
-                            {cat.description}
-                          </p>
-                        )}
-                      </div>
-                      <span className="font-sans text-[10px] tracking-[0.16em] uppercase text-[#8b6f5c] pt-1">
-                        {cat.count ?? 0} {(cat.count ?? 0) === 1 ? 'piece' : 'pieces'}
+
+                    <div className="relative z-10 flex items-center justify-between pt-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-sans text-[10px] tracking-[0.16em] uppercase transition-transform duration-300 group-hover:translate-x-0.5 ${
+                          isSelected ? 'text-[#e3dad1]' : 'text-[#8b6f5c]'
+                        }`}
+                      >
+                        Explore collection
+                        <ArrowRight size={11} />
+                      </span>
+                      <span
+                        className={`font-sans text-[10px] hidden sm:inline ${
+                          isSelected ? 'text-[#c8b5aa]' : 'text-[#8b6f5c]/80'
+                        }`}
+                      >
+                        {cat.count ?? 0}
                       </span>
                     </div>
                   </button>
