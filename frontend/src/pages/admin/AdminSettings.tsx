@@ -6,7 +6,7 @@ import { useFeatures } from '../../hooks/useFeatures';
 import { useMaintenance } from '../../context/MaintenanceContext';
 
 export const AdminSettings: React.FC = () => {
-  const { data: response, isLoading } = useAdminSettings();
+  const { data: response, isLoading, isError, refetch } = useAdminSettings();
   const { mutate: updateSettings, isPending: isUpdating } = useUpdateSettings();
   const { features, updateFeature, isUpdating: isUpdatingFeature } = useFeatures();
   const { maintenanceMode, updateMaintenanceMode, isLoading: isMaintenanceLoading } = useMaintenance();
@@ -19,14 +19,30 @@ export const AdminSettings: React.FC = () => {
   });
   const [formData, setFormData] = useState<any>({});
 
+  // Handle both unwrapped ({ company, gst, ... }) and wrapped ({ data: { company, ... } }) API responses
+  const settingsData = response?.data ?? (response && (response.company || response.gst || response.shipping) ? response : null);
+
   useEffect(() => {
-    if (response?.data) {
-      setFormData(response.data);
+    if (settingsData) {
+      setFormData(settingsData);
     }
-  }, [response]);
+  }, [settingsData]);
 
   if (isLoading) return <AdminSkeleton className="h-[600px] w-full" />;
-  if (!response?.data) return <div className="text-error">Failed to load settings.</div>;
+  if (isError || !settingsData) {
+    return (
+      <div className="p-6 rounded-lg border border-outline-variant bg-background space-y-3">
+        <div className="text-error text-sm font-medium">Failed to load settings.</div>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="px-4 py-2 rounded-md border border-outline-variant text-xs font-medium text-primary-container hover:bg-surface-container transition-colors cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const handleInputChange = (section: string, field: string, value: any) => {
     setFormData((prev: any) => ({
