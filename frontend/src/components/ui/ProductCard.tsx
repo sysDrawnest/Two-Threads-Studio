@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, Eye, ShoppingBag, Star } from 'lucide-react';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
 import type { Product } from '../../data/products';
 
 interface ProductCardProps {
@@ -142,16 +142,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="absolute bottom-0 left-0 right-0 z-20 flex"
             >
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  // Quick View — future modal hook
-                }}
-                aria-label="Quick view"
-                className="flex-none w-11 flex items-center justify-center bg-white/95 border-r border-neutral-100 hover:bg-[#f4ebd9] transition-colors duration-150 py-3"
-              >
-                <Eye size={14} className="text-[#2d2520]" />
-              </button>
               <button
                 onClick={handleAddToCart}
                 aria-label="Add to cart"
