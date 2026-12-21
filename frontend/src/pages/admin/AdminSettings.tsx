@@ -317,6 +317,49 @@ export const AdminSettings: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                {/* Common HSN Codes Reference Table */}
+                <div className="pt-4 border-t border-outline-variant space-y-3">
+                  <div>
+                    <h3 className="font-serif text-lg font-medium text-primary-container">Common HSN Reference Codes</h3>
+                    <p className="text-xs text-on-secondary-container mt-0.5">
+                      Quick 4-digit reference codes for Two Threads Studio products. Confirm exact codes and GST rates with your CA once registered.
+                    </p>
+                  </div>
+                  <div className="overflow-x-auto rounded-lg border border-outline-variant">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-surface-container/50 text-on-secondary-container uppercase tracking-wider text-[10px]">
+                        <tr>
+                          <th className="px-3.5 py-2.5 font-semibold">Product Type</th>
+                          <th className="px-3.5 py-2.5 font-semibold text-center whitespace-nowrap">Typical HSN (4-digit)</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Notes</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/60">
+                        {[
+                          { type: "Men's Shirts (woven cotton/linen)", hsn: '6205', notes: 'Readymade woven shirts' },
+                          { type: "Men's Kurtas / Tops", hsn: '6205 / 6206', notes: 'Depends on fabric & cut' },
+                          { type: "Men's Pants & Trousers", hsn: '6203', notes: 'Woven trousers/shorts' },
+                          { type: "Women's Crochet Clothing (sweaters, cardigans, tops, dresses, skirts)", hsn: '6110 / 6104 / 6106', notes: '6110 sweaters/cardigans, 6104 dresses/skirts/trousers, 6106 blouses/tops (knitted/crocheted)' },
+                          { type: 'Crochet Swimwear', hsn: '6112', notes: 'Knitted/crocheted swimwear' },
+                          { type: 'Handkerchiefs', hsn: '6213', notes: 'Woven handkerchiefs' },
+                          { type: 'Crochet / Textile Handbags & Pouches', hsn: '4202', notes: 'Handbags, pouches, totes' },
+                          { type: 'Cushion Covers / Table Linen', hsn: '6304 / 6302', notes: 'Furnishing articles / table linen' },
+                          { type: 'Embroidery Kits / DIY Craft Kits', hsn: '5810 / 6307 / 9503', notes: 'Depends on whether classified as embroidery, made-up textile, or hobby kit' },
+                          { type: 'Embroidery Threads', hsn: '5204', notes: 'Cotton sewing/embroidery thread' },
+                          { type: 'Wall Art / Lippan Art / Decorative Pieces', hsn: '9701 / 4420 / 6913', notes: 'Hand-painted/artwork (9701), wood/MDF ornaments (4420), clay/ceramic (6913)' },
+                          { type: 'Crochet / Artificial Flower Bouquets', hsn: '6702', notes: 'Artificial/textile flowers' },
+                        ].map((row) => (
+                          <tr key={row.type} className="hover:bg-surface-container/20">
+                            <td className="px-3.5 py-2.5 text-primary-container font-medium">{row.type}</td>
+                            <td className="px-3.5 py-2.5 text-center font-mono text-primary-container whitespace-nowrap">{row.hsn}</td>
+                            <td className="px-3.5 py-2.5 text-on-secondary-container">{row.notes}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           )}
