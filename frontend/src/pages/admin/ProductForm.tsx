@@ -540,12 +540,57 @@ export const ProductForm: React.FC = () => {
       return {
         ...prev,
         customizationConfig: {
+          ...prev.customizationConfig,
           enabled: Boolean(prev.customizationConfig?.enabled ?? true),
           allowGiftWrap: prev.allowGiftWrap !== false,
           options: opts,
         },
       };
     });
+  };
+
+  const moveCustomizationOption = (index: number, direction: -1 | 1) => {
+    setProduct((prev) => {
+      const opts = [...(prev.customizationConfig?.options || [])];
+      const target = index + direction;
+      if (target < 0 || target >= opts.length) return prev;
+      const [moved] = opts.splice(index, 1);
+      opts.splice(target, 0, moved);
+      return {
+        ...prev,
+        customizationConfig: {
+          ...prev.customizationConfig,
+          enabled: Boolean(prev.customizationConfig?.enabled ?? true),
+          allowGiftWrap: prev.allowGiftWrap !== false,
+          options: opts.map((o, i) => ({ ...o, sortOrder: i })),
+        },
+      };
+    });
+  };
+
+  const updateSpecialRequestConfig = (patch: Record<string, any>) => {
+    setProduct((prev) => ({
+      ...prev,
+      customizationConfig: {
+        ...prev.customizationConfig,
+        enabled: Boolean(prev.customizationConfig?.enabled ?? false),
+        allowGiftWrap: prev.allowGiftWrap !== false,
+        options: prev.customizationConfig?.options || [],
+        specialRequest: {
+          enabled: Boolean(prev.customizationConfig?.specialRequest?.enabled ?? false),
+          heading: prev.customizationConfig?.specialRequest?.heading || 'Have a special request?',
+          description:
+            prev.customizationConfig?.specialRequest?.description ||
+            'Tell us what you would like to customise. Our studio will review your request and confirm feasibility before proceeding.',
+          placeholder:
+            prev.customizationConfig?.specialRequest?.placeholder ||
+            'Describe your special request here...',
+          required: Boolean(prev.customizationConfig?.specialRequest?.required ?? false),
+          maxLength: prev.customizationConfig?.specialRequest?.maxLength || 500,
+          ...patch,
+        },
+      },
+    }));
   };
 
   // Image Upload
@@ -1775,7 +1820,9 @@ export const ProductForm: React.FC = () => {
                             >
                               <option value="text">Text Input</option>
                               <option value="textarea">Long Note</option>
-                              <option value="select">Choice Dropdown</option>
+                              <option value="number">Numeric Input</option>
+                              <option value="select">Dropdown</option>
+                              <option value="radio">Radio Choice</option>
                               <option value="checkbox">Checkbox Add-on</option>
                             </select>
                             <div className="sm:col-span-2 flex items-center gap-1">
@@ -1784,7 +1831,7 @@ export const ProductForm: React.FC = () => {
                                 type="number"
                                 min={0}
                                 value={opt.price}
-                                onChange={(e) => updateCustomizationOption(idx, { price: Number(e.target.value) })}
+                                onChange={(e) => updateCustomizationOption(idx, { price: Math.max(0, Number(e.target.value)) })}
                                 className="w-full px-2 py-1.5 text-xs font-mono border border-[#c8b5aa] rounded bg-white"
                               />
                             </div>
@@ -1805,9 +1852,49 @@ export const ProductForm: React.FC = () => {
                             </button>
                           </div>
 
-                          {opt.type === 'select' && (
+                          {/* Description, Reorder & Active Toggle */}
+                          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                            <input
+                              value={opt.description || ''}
+                              onChange={(e) => updateCustomizationOption(idx, { description: e.target.value })}
+                              placeholder="Optional description / instructions for customers..."
+                              className="flex-1 px-2.5 py-1.5 text-xs border border-[#c8b5aa]/70 rounded bg-white"
+                            />
+                            <div className="flex items-center gap-2 shrink-0">
+                              <label className="flex items-center gap-1 text-[11px] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={opt.isActive !== false}
+                                  onChange={(e) => updateCustomizationOption(idx, { isActive: e.target.checked })}
+                                />
+                                Active
+                              </label>
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveCustomizationOption(idx, -1)}
+                                title="Move up"
+                                className="px-2 py-1 text-[11px] border border-[#c8b5aa] rounded disabled:opacity-30"
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === (customizationConfig.options || []).length - 1}
+                                onClick={() => moveCustomizationOption(idx, 1)}
+                                title="Move down"
+                                className="px-2 py-1 text-[11px] border border-[#c8b5aa] rounded disabled:opacity-30"
+                              >
+                                ↓
+                              </button>
+                            </div>
+                          </div>
+
+                          {(opt.type === 'select' || opt.type === 'radio') && (
                             <div className="pl-2 border-l-2 border-[#c8b5aa] space-y-2">
-                              <p className="text-[11px] font-semibold text-[#786455]">Dropdown Choices (Label | Value | +₹):</p>
+                              <p className="text-[11px] font-semibold text-[#786455]">
+                                {opt.type === 'radio' ? 'Radio Choices' : 'Dropdown Choices'} (Label | +₹):
+                              </p>
                               {(opt.choices || []).map((choice, cIdx) => (
                                 <div key={cIdx} className="flex gap-2 items-center">
                                   <input
@@ -1885,9 +1972,94 @@ export const ProductForm: React.FC = () => {
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed border-[#c8b5aa] p-6 text-center text-xs text-[#786455]">
-                  Customisation is turned off for this product. Customers will choose standard product variants (if any) and add directly to bag.
+                  Structured customisation options are turned off for this product.
                 </div>
               )}
+
+              {/* INDEPENDENT SETTING B: Allow Special Customer Requests */}
+              <div className="pt-4 border-t border-[#c8b5aa]/40 space-y-4">
+                <label className="flex items-start gap-3 p-4 rounded-lg border border-[#c8b5aa]/60 bg-[#fef8f3] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(customizationConfig.specialRequest?.enabled)}
+                    onChange={(e) => updateSpecialRequestConfig({ enabled: e.target.checked })}
+                    className="mt-0.5 rounded border-[#c8b5aa]"
+                  />
+                  <div>
+                    <span className="text-sm font-semibold text-[#1f1610] block">
+                      Allow special customer requests (free-text message)
+                    </span>
+                    <span className="text-xs text-[#786455]">
+                      Works independently of structured options above. Customer messages never add an automatic charge and are reviewed by the studio before fulfilment.
+                    </span>
+                  </div>
+                </label>
+
+                {customizationConfig.specialRequest?.enabled && (
+                  <div className="p-4 rounded-lg border border-[#c8b5aa]/50 bg-[#faf9f7] space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#4e3c30] mb-1">
+                          Field Heading
+                        </label>
+                        <input
+                          value={customizationConfig.specialRequest?.heading || ''}
+                          onChange={(e) => updateSpecialRequestConfig({ heading: e.target.value })}
+                          placeholder="Have a special request?"
+                          className="w-full px-2.5 py-1.5 text-xs border border-[#c8b5aa] rounded bg-white"
+                        />
+                      </div>
+                      <div className="flex items-end gap-4">
+                        <div className="flex-1">
+                          <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#4e3c30] mb-1">
+                            Max Characters
+                          </label>
+                          <input
+                            type="number"
+                            min={50}
+                            max={1000}
+                            value={customizationConfig.specialRequest?.maxLength || 500}
+                            onChange={(e) =>
+                              updateSpecialRequestConfig({ maxLength: Math.max(50, Math.min(1000, Number(e.target.value) || 500)) })
+                            }
+                            className="w-full px-2.5 py-1.5 text-xs font-mono border border-[#c8b5aa] rounded bg-white"
+                          />
+                        </div>
+                        <label className="flex items-center gap-1.5 text-xs pb-2 cursor-pointer whitespace-nowrap">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(customizationConfig.specialRequest?.required)}
+                            onChange={(e) => updateSpecialRequestConfig({ required: e.target.checked })}
+                          />
+                          Required
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#4e3c30] mb-1">
+                        Description / Instructions
+                      </label>
+                      <input
+                        value={customizationConfig.specialRequest?.description || ''}
+                        onChange={(e) => updateSpecialRequestConfig({ description: e.target.value })}
+                        placeholder="Tell us about any changes in fit, measurement, colour, or design..."
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#c8b5aa] rounded bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#4e3c30] mb-1">
+                        Placeholder Text
+                      </label>
+                      <input
+                        value={customizationConfig.specialRequest?.placeholder || ''}
+                        onChange={(e) => updateSpecialRequestConfig({ placeholder: e.target.value })}
+                        placeholder="Describe your special request here..."
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#c8b5aa] rounded bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </motion.div>
           )}
 

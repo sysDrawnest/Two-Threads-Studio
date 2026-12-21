@@ -65,8 +65,9 @@ const ProductDetail: React.FC = () => {
   // Variant selection
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
 
-  // Dynamic structured customisation values
+  // Dynamic structured customisation values & independent special request message
   const [dynamicCustomValues, setDynamicCustomValues] = useState<Record<string, any>>({});
+  const [specialRequestText, setSpecialRequestText] = useState('');
 
   // Legacy Customization States (kept for backwards compatibility)
   const [hoopFinish, setHoopFinish] = useState<'bamboo' | 'walnut'>('bamboo');
@@ -121,6 +122,7 @@ const ProductDetail: React.FC = () => {
         setProduct(data);
         setActiveImage(0);
         setDynamicCustomValues({});
+        setSpecialRequestText('');
         setHasEngraving(false);
         setEngravingText('');
         setHasGiftWrap(false);
@@ -175,25 +177,32 @@ const ProductDetail: React.FC = () => {
   );
 
   const structuredConfig = product?.customizationConfig ?? null;
-  const hasStructuredCustom = Boolean(
-    structuredConfig?.enabled && Array.isArray(structuredConfig.options) && structuredConfig.options.length > 0
-  );
+  const activeCustomOptions = useMemo(() => {
+    if (!structuredConfig?.enabled || !Array.isArray(structuredConfig.options)) return [];
+    return structuredConfig.options
+      .filter((o) => o.isActive !== false)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  }, [structuredConfig]);
+  const hasStructuredCustom = activeCustomOptions.length > 0;
+  const specialRequestConfig = structuredConfig?.specialRequest?.enabled
+    ? structuredConfig.specialRequest
+    : null;
 
   const structuredAddonPrice = useMemo(() => {
-    if (!hasStructuredCustom || !structuredConfig?.options) return 0;
+    if (!hasStructuredCustom) return 0;
     let total = 0;
-    for (const opt of structuredConfig.options) {
+    for (const opt of activeCustomOptions) {
       const val = dynamicCustomValues[opt.id];
       if (val === undefined || val === null || val === '' || val === false) continue;
-      if (opt.type === 'select' && Array.isArray(opt.choices) && opt.choices.length > 0) {
+      if ((opt.type === 'select' || opt.type === 'radio') && Array.isArray(opt.choices) && opt.choices.length > 0) {
         const chosen = opt.choices.find((c) => c.value === val);
-        total += Number(chosen?.price ?? opt.price ?? 0);
+        total += Math.max(0, Number(chosen?.price ?? opt.price ?? 0));
       } else {
-        total += Number(opt.price || 0);
+        total += Math.max(0, Number(opt.price || 0));
       }
     }
     return total;
-  }, [hasStructuredCustom, structuredConfig, dynamicCustomValues]);
+  }, [hasStructuredCustom, activeCustomOptions, dynamicCustomValues]);
 
   const specEntries = useMemo(() => {
     const attrs = product?.attributes || {};
@@ -336,8 +345,8 @@ const ProductDetail: React.FC = () => {
   const isOutOfStock = currentStockQty <= 0 || product.stock === 'Out of Stock';
 
   const buildCartPayload = () => {
-    if (hasStructuredCustom && structuredConfig?.options) {
-      for (const opt of structuredConfig.options) {
+    if (hasStructuredCustom) {
+      for (const opt of activeCustomOptions) {
         const val = dynamicCustomValues[opt.id];
         const empty = val === undefined || val === null || val === '' || val === false;
         if (opt.required && empty) {
@@ -345,9 +354,12 @@ const ProductDetail: React.FC = () => {
         }
       }
     }
+    if (specialRequestConfig?.required && !specialRequestText.trim()) {
+      throw new Error(`Please complete "${specialRequestConfig.heading || 'Special Request'}" before adding to cart.`);
+    }
 
     let customizationPayload: Record<string, any> | null = null;
-    if (isCustomEnabled) {
+    if (isCustomEnabled || specialRequestConfig) {
       const cleaned: Record<string, any> = {};
       if (hasStructuredCustom) {
         Object.entries(dynamicCustomValues).forEach(([k, v]) => {
@@ -355,6 +367,9 @@ const ProductDetail: React.FC = () => {
             cleaned[k] = v;
           }
         });
+      }
+      if (specialRequestConfig && specialRequestText.trim()) {
+        cleaned.specialRequest = specialRequestText.trim();
       }
       if (isHoopProduct && hoopFinish) cleaned.hoopFinish = hoopFinish;
       if (hasLegacyPersonalization && hasEngraving) cleaned.engravingFont = engravingFont;
@@ -658,16 +673,21 @@ const ProductDetail: React.FC = () => {
 
                 {/* Structured Configurable Options */}
                 {hasStructuredCustom &&
-                  structuredConfig!.options!.map((opt) => (
+                  activeCustomOptions.map((opt) => (
                     <div key={opt.id}>
-                      <label className="block font-sans text-xs uppercase tracking-wider text-neutral-600 mb-1.5 font-medium">
+                      <label className="block font-sans text-xs uppercase tracking-wider text-neutral-600 mb-1 font-medium">
                         {opt.label} {opt.required ? <span className="text-[#A34A38]">*</span> : null}
-                        {opt.price > 0 && opt.type !== 'select' && (
+                        {opt.price > 0 && opt.type !== 'select' && opt.type !== 'radio' && (
                           <span className="ml-2 text-[10px] text-neutral-500 font-normal">
                             (+₹{opt.price.toLocaleString('en-IN')})
                           </span>
                         )}
                       </label>
+                      {opt.description && (
+                        <p className="font-sans text-[11px] text-neutral-500 mb-1.5 leading-relaxed">
+                          {opt.description}
+                        </p>
+                      )}
 
                       {opt.type === 'select' && Array.isArray(opt.choices) ? (
                         <select
@@ -685,6 +705,44 @@ const ProductDetail: React.FC = () => {
                             </option>
                           ))}
                         </select>
+                      ) : opt.type === 'radio' && Array.isArray(opt.choices) ? (
+                        <div className="flex flex-wrap gap-2">
+                          {opt.choices.map((ch) => {
+                            const selected = dynamicCustomValues[opt.id] === ch.value;
+                            return (
+                              <button
+                                key={ch.value}
+                                type="button"
+                                onClick={() =>
+                                  setDynamicCustomValues((prev) => ({
+                                    ...prev,
+                                    [opt.id]: selected ? '' : ch.value,
+                                  }))
+                                }
+                                className={`px-3 py-1.5 border text-xs font-sans rounded-sm cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'bg-[#1C1C1B] text-white border-[#1C1C1B]'
+                                    : 'bg-white text-neutral-700 border-neutral-300 hover:border-[#1C1C1B]'
+                                }`}
+                              >
+                                {ch.label}
+                                {ch.price > 0 ? ` (+₹${ch.price})` : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : opt.type === 'number' ? (
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={dynamicCustomValues[opt.id] || ''}
+                          onChange={(e) =>
+                            setDynamicCustomValues((prev) => ({ ...prev, [opt.id]: e.target.value }))
+                          }
+                          placeholder={opt.placeholder || `Enter ${opt.label.toLowerCase()}...`}
+                          className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans bg-white focus:outline-none focus:border-[#A34A38] rounded-sm"
+                        />
                       ) : opt.type === 'checkbox' ? (
                         <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
                           <input
@@ -840,6 +898,35 @@ const ProductDetail: React.FC = () => {
                     <span>Total</span>
                     <span>₹{totalPrice.toLocaleString('en-IN')}</span>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Independent Special Customer Request (works even when structured customisation is OFF) */}
+            {specialRequestConfig && (
+              <div className="bg-[#FAF9F7] p-4 md:p-5 border border-neutral-200/70 rounded-sm mb-4 md:mb-6 space-y-2">
+                <label className="block font-serif text-base md:text-lg text-[#1C1C1B]">
+                  {specialRequestConfig.heading || 'Have a special request?'}
+                  {specialRequestConfig.required ? <span className="text-[#A34A38] ml-1">*</span> : null}
+                </label>
+                {specialRequestConfig.description && (
+                  <p className="font-sans text-xs text-[#5a4a3f] leading-relaxed">
+                    {specialRequestConfig.description}
+                  </p>
+                )}
+                <textarea
+                  rows={3}
+                  maxLength={specialRequestConfig.maxLength || 500}
+                  value={specialRequestText}
+                  onChange={(e) => setSpecialRequestText(e.target.value)}
+                  placeholder={specialRequestConfig.placeholder || 'Describe your special request here...'}
+                  className="w-full px-3 py-2 border border-neutral-200 text-sm font-sans bg-white focus:outline-none focus:border-[#A34A38] rounded-sm"
+                />
+                <div className="flex justify-between items-center text-[10px] font-sans text-neutral-400">
+                  <span>No extra charge now — studio will review before fulfilment.</span>
+                  <span>
+                    {specialRequestText.length}/{specialRequestConfig.maxLength || 500}
+                  </span>
                 </div>
               </div>
             )}

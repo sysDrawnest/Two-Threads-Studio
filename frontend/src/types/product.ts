@@ -79,18 +79,31 @@ export interface CustomizationChoiceConfig {
 export interface CustomizationOptionConfig {
   id: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'checkbox';
+  description?: string;
+  type: 'text' | 'textarea' | 'select' | 'checkbox' | 'number' | 'radio';
   required?: boolean;
   price: number;
   maxLength?: number;
   placeholder?: string;
   choices?: CustomizationChoiceConfig[];
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface SpecialRequestConfig {
+  enabled: boolean;
+  heading?: string;
+  description?: string;
+  placeholder?: string;
+  required?: boolean;
+  maxLength?: number;
 }
 
 export interface ProductCustomizationConfig {
   enabled: boolean;
   allowGiftWrap?: boolean;
   options: CustomizationOptionConfig[];
+  specialRequest?: SpecialRequestConfig;
 }
 
 export interface ProductMedia {

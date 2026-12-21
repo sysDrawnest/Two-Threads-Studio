@@ -27,18 +27,31 @@ const customizationChoiceSchema = z.object({
 const customizationOptionSchema = z.object({
   id: z.string().min(1).max(64).trim(),
   label: z.string().min(1).max(120).trim(),
-  type: z.enum(['text', 'textarea', 'select', 'checkbox']).default('text'),
+  description: z.string().max(400).optional(),
+  type: z.enum(['text', 'textarea', 'select', 'checkbox', 'number', 'radio']).default('text'),
   required: z.boolean().optional().default(false),
   price: z.coerce.number().nonnegative().default(0),
-  maxLength: z.coerce.number().int().positive().max(250).optional(),
-  placeholder: z.string().max(150).optional(),
+  maxLength: z.coerce.number().int().positive().max(1000).optional(),
+  placeholder: z.string().max(200).optional(),
   choices: z.array(customizationChoiceSchema).optional(),
+  sortOrder: z.coerce.number().int().nonnegative().optional(),
+  isActive: z.boolean().optional().default(true),
+});
+
+const specialRequestConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  heading: z.string().max(120).optional(),
+  description: z.string().max(400).optional(),
+  placeholder: z.string().max(200).optional(),
+  required: z.boolean().optional().default(false),
+  maxLength: z.coerce.number().int().positive().max(1000).optional().default(500),
 });
 
 export const customizationConfigSchema = z.object({
   enabled: z.boolean().default(false),
   allowGiftWrap: z.boolean().optional(),
   options: z.array(customizationOptionSchema).default([]),
+  specialRequest: specialRequestConfigSchema.optional(),
 });
 
 // ─── Product Variant Inline Sync Schema ────────────────────────────────────────
