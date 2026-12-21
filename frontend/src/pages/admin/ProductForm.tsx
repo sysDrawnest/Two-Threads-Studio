@@ -125,6 +125,7 @@ export const ProductForm: React.FC = () => {
     collectionId: '',
     origin: '',
     careInstructions: '',
+    estimatedTime: '',
     isFeatured: false,
     isBestSeller: false,
     isNewArrival: false,
@@ -713,6 +714,7 @@ export const ProductForm: React.FC = () => {
         barcode: product.barcode?.trim() || undefined,
         origin: product.origin?.trim() || undefined,
         careInstructions: product.careInstructions?.trim() || undefined,
+    estimatedTime: product.estimatedTime?.trim() || undefined,
         whatsIncluded: product.whatsIncluded?.trim() || undefined,
         materialsIncluded: product.whatsIncluded?.trim()
           ? product.whatsIncluded
@@ -1007,6 +1009,22 @@ export const ProductForm: React.FC = () => {
                     placeholder="Leave blank if self-contained, or list included pieces/kit items"
                     className="w-full rounded-md border border-[#c8b5aa] bg-transparent px-3.5 py-2 text-sm outline-none"
                   />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#4e3c30] mb-1.5">
+                    Craft Timing (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    name="estimatedTime"
+                    value={product.estimatedTime || ''}
+                    onChange={handleChange}
+                    placeholder='e.g. "12–16 hours" or "Made to order: 5–7 days"'
+                    className="w-full rounded-md border border-[#c8b5aa] bg-transparent px-3.5 py-2 text-sm outline-none"
+                  />
+                  <p className="text-[11px] text-[#786455] mt-1">
+                    Sets customer expectations on handmade pieces. Stored in products.estimatedTime.
+                  </p>
                 </div>
               </div>
             </motion.div>
