@@ -9,7 +9,7 @@ import { reviewService } from '../services/reviewService';
 import { ATTRIBUTE_KEY_LABELS, DEPARTMENT_LABEL_MAP, normalizeDepartmentKey } from '../config/catalogTaxonomy';
 import { useCartStore } from '../store/cartStore';
 import { useAddToCart } from '../hooks/useCommerce';
-import { ThumbsUp, ThumbsDown, Star, Image, MessageSquare, Play, RefreshCw, ChevronDown } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Star, Image, MessageSquare, Play, RefreshCw, ChevronDown, Share2, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const FALLBACK_PRODUCT_IMAGE =
@@ -472,28 +472,55 @@ const ProductDetail: React.FC = () => {
 
           {/* Product Info - Mobile First */}
           <div className="flex flex-col order-2 lg:order-1">
-            {/* Department & Category Breadcrumb */}
-            <div className="flex flex-wrap items-center gap-2 font-sans text-[11px] tracking-[0.2em] uppercase text-[#8b6f5c] mb-2">
-              {product.department && product.department !== 'OTHER' && product.department !== 'UNISEX' && (
-                <>
-                  <Link to={`/shop?department=${normalizeDepartmentKey(product.department)}`} className="hover:text-[#A34A38] no-underline text-[#8b6f5c]">
-                    {DEPARTMENT_LABEL_MAP[normalizeDepartmentKey(product.department)] || DEPARTMENT_LABEL_MAP[product.department] || product.department}
-                  </Link>
-                  <span>/</span>
-                </>
-              )}
-              <Link
-                to={product.categorySlug ? `/shop?category=${product.categorySlug}` : '/shop'}
-                className="hover:text-[#A34A38] no-underline text-[#8b6f5c]"
+            {/* Department & Category Breadcrumb + Share */}
+            <div className="flex items-start justify-between gap-3 mb-2">
+              <div className="flex flex-wrap items-center gap-2 font-sans text-[11px] tracking-[0.2em] uppercase text-[#8b6f5c]">
+                {product.department && product.department !== 'OTHER' && product.department !== 'UNISEX' && (
+                  <>
+                    <Link to={`/shop?department=${normalizeDepartmentKey(product.department)}`} className="hover:text-[#A34A38] no-underline text-[#8b6f5c]">
+                      {DEPARTMENT_LABEL_MAP[normalizeDepartmentKey(product.department)] || DEPARTMENT_LABEL_MAP[product.department] || product.department}
+                    </Link>
+                    <span>/</span>
+                  </>
+                )}
+                <Link
+                  to={product.categorySlug ? `/shop?category=${product.categorySlug}` : '/shop'}
+                  className="hover:text-[#A34A38] no-underline text-[#8b6f5c]"
+                >
+                  {product.category}
+                </Link>
+                {product.collection && (
+                  <>
+                    <span>&bull;</span>
+                    <span className="text-[#A34A38]">{product.collection} Collection</span>
+                  </>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const shareUrl = window.location.href;
+                  if (navigator.share) {
+                    try {
+                      await navigator.share({ title: product.name, url: shareUrl });
+                      return;
+                    } catch {
+                      // User cancelled or share failed; fall back to clipboard
+                    }
+                  }
+                  try {
+                    await navigator.clipboard.writeText(shareUrl);
+                    toast.success('Product link copied!');
+                  } catch {
+                    toast.error('Unable to copy link');
+                  }
+                }}
+                aria-label="Share product link"
+                className="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 border border-neutral-300 bg-white text-[#5a4a3f] hover:border-[#A34A38] hover:text-[#A34A38] font-sans text-[10px] tracking-[0.15em] uppercase rounded-sm transition-colors cursor-pointer"
               >
-                {product.category}
-              </Link>
-              {product.collection && (
-                <>
-                  <span>&bull;</span>
-                  <span className="text-[#A34A38]">{product.collection} Collection</span>
-                </>
-              )}
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share</span>
+              </button>
             </div>
 
             {/* Product Name */}
@@ -528,6 +555,16 @@ const ProductDetail: React.FC = () => {
                 {isOutOfStock ? 'Out of Stock' : currentStockQty <= 5 ? `Only ${currentStockQty} left` : 'In Stock'}
               </span>
             </div>
+
+            {/* Craft Timing (estimatedTime) */}
+            {product.estimatedTime && (
+              <div className="inline-flex items-center gap-2 text-xs font-sans text-[#5a4a3f] mb-4">
+                <Clock className="w-3.5 h-3.5 text-[#8b6f5c] shrink-0" />
+                <span>
+                  <span className="font-semibold text-[#1C1C1B]">Craft Timing:</span> {product.estimatedTime}
+                </span>
+              </div>
+            )}
 
             {/* Variant Selector (Sizes / Colours / Diameters / Finishes) */}
             {activeVariants.length > 0 && (
