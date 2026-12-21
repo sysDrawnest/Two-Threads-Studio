@@ -291,27 +291,27 @@ export default function PremiumCollection() {
           <img
             src={config.heroImage}
             alt={config.heroTitle}
-            className="w-full h-full object-cover object-center opacity-50 scale-100 transition-transform duration-1000"
+            className="w-full h-full object-cover object-center opacity-75 scale-100 transition-transform duration-1000"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1B] via-[#1C1C1B]/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1B]/85 via-[#1C1C1B]/40 to-[#1C1C1B]/20" />
         </div>
 
         {/* Hero Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center py-20">
           <ScrollReveal direction="up">
-            <span className="inline-block font-sans text-[10px] tracking-[0.35em] uppercase text-[#A34A38] font-bold mb-4">
+            <span className="inline-block font-sans text-[11px] tracking-[0.35em] uppercase text-[#f0d5c8] font-bold mb-4 drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]">
               {config.tag}
             </span>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={0.1}>
-            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-[80px] font-light leading-[1.05] tracking-tight mb-6 text-white">
+            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-[80px] font-light leading-[1.05] tracking-tight mb-6 text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.5)]">
               {config.heroTitle}
             </h1>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={0.2}>
-            <p className="font-sans text-xs sm:text-sm tracking-[0.2em] uppercase text-neutral-300 font-light mb-10 max-w-xl mx-auto">
+            <p className="font-sans text-xs sm:text-sm tracking-[0.2em] uppercase text-white/95 font-normal mb-10 max-w-xl mx-auto drop-shadow-[0_1px_8px_rgba(0,0,0,0.55)]">
               {config.heroSubtitle}
             </p>
           </ScrollReveal>
