@@ -1715,6 +1715,36 @@ export const ProductForm: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      onClick={() =>
+                        addCustomizationOption({
+                          id: 'cotton_lining',
+                          label: 'Breathable Knee-Length Soft Cotton Slip / Lining',
+                          type: 'checkbox',
+                          price: 400,
+                        })
+                      }
+                      className="px-2.5 py-1 text-xs rounded border border-[#c8b5aa] hover:bg-[#fef8f3]"
+                    >
+                      + Cotton Lining / Slip (+₹400)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        addCustomizationOption({
+                          id: 'custom_inseam_length',
+                          label: 'Custom Inseam Length Request',
+                          type: 'text',
+                          price: 0,
+                          maxLength: 40,
+                          placeholder: 'e.g. 28 in / 30 in / 32 in',
+                        })
+                      }
+                      className="px-2.5 py-1 text-xs rounded border border-[#c8b5aa] hover:bg-[#fef8f3]"
+                    >
+                      + Custom Inseam Length (Free)
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => addCustomizationOption()}
                       className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#4e3c30] text-white text-xs font-medium"
                     >
@@ -1749,7 +1779,7 @@ export const ProductForm: React.FC = () => {
                               <option value="checkbox">Checkbox Add-on</option>
                             </select>
                             <div className="sm:col-span-2 flex items-center gap-1">
-                              <span className="text-xs text-[#786455]">+₹</span>
+                              <span className="text-xs text-[#786455] whitespace-nowrap shrink-0">+₹</span>
                               <input
                                 type="number"
                                 min={0}
