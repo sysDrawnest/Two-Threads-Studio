@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Store, Truck, Building, FileText, CreditCard, Mail, ShieldCheck, ToggleLeft, ShieldAlert, AlertTriangle, X } from 'lucide-react';
+import { Save, Store, Truck, Building, FileText, CreditCard, Mail, ShieldCheck, ToggleLeft, ShieldAlert, AlertTriangle, X, Camera } from 'lucide-react';
+import { PhotographyGuidancePanel } from '../../components/admin/PhotographyGuidancePanel';
 import { useAdminSettings, useUpdateSettings } from '../../hooks/useAdminData';
 import { AdminSkeleton, AdminBadge } from '../../components/admin/ui';
 import { useFeatures } from '../../hooks/useFeatures';
@@ -75,6 +76,7 @@ export const AdminSettings: React.FC = () => {
     { id: 'payment', label: 'Payment Gateways', icon: CreditCard },
     { id: 'email', label: 'Email & Notifications', icon: Mail },
     { id: 'invoice', label: 'Invoice Settings', icon: FileText },
+    { id: 'photography', label: 'Photography Guidance', icon: Camera },
     { id: 'security', label: 'Security & RBAC', icon: ShieldCheck },
   ];
 
@@ -87,7 +89,7 @@ export const AdminSettings: React.FC = () => {
           <p className="text-xs text-on-secondary-container mt-1">Configure company profiles, GST taxes, logistics, feature toggles, and security policies.</p>
         </div>
 
-        {activeTab !== 'features' && (
+        {activeTab !== 'features' && activeTab !== 'photography' && (
           <button
             onClick={handleSave}
             disabled={isUpdating}
@@ -366,6 +368,8 @@ export const AdminSettings: React.FC = () => {
           )}
 
           {/* Security & RBAC */}
+          {activeTab === 'photography' && <PhotographyGuidancePanel />}
+
           {activeTab === 'security' && (
             <div className="space-y-6">
               <h2 className="font-serif text-xl font-medium text-primary-container border-b border-outline-variant pb-4">Role-Based Access Control &amp; Security Policies</h2>
