@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Copy, Check, Plus, Trash2, Edit2, Save, X } from 'lucide-react';
+import { Camera, Copy, Check, Plus, Trash2, Edit2, Save, X, Eye, EyeOff, ChevronDown, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export interface PhotographyPrompt {
@@ -42,6 +42,11 @@ export const PhotographyGuidancePanel: React.FC = () => {
   const [promptText, setPromptText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   useEffect(() => {
     try {
@@ -223,22 +228,41 @@ export const PhotographyGuidancePanel: React.FC = () => {
         ) : (
           prompts.map((item) => {
             const isCopied = copiedId === item.id;
+            const isExpanded = Boolean(expandedIds[item.id]);
             return (
               <div
                 key={item.id}
                 className="rounded-lg border border-outline-variant bg-background p-4 space-y-2.5"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="font-serif text-base font-medium text-primary-container">
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(item.id)}
+                    className="flex items-center gap-2 flex-wrap text-left cursor-pointer group"
+                    aria-expanded={isExpanded}
+                  >
+                    {isExpanded ? (
+                      <ChevronDown size={15} className="text-on-secondary-container shrink-0" />
+                    ) : (
+                      <ChevronRight size={15} className="text-on-secondary-container shrink-0" />
+                    )}
+                    <h4 className="font-serif text-base font-medium text-primary-container group-hover:opacity-80">
                       {item.title}
                     </h4>
                     <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container text-on-secondary-container font-medium">
                       {item.category}
                     </span>
-                  </div>
+                  </button>
 
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(item.id)}
+                      title={isExpanded ? 'Hide prompt text' : 'Show prompt text'}
+                      className="p-1.5 rounded-md border border-outline-variant text-on-secondary-container hover:text-primary-container hover:bg-surface-container cursor-pointer"
+                    >
+                      {isExpanded ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleCopy(item)}
@@ -270,9 +294,11 @@ export const PhotographyGuidancePanel: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-xs text-on-secondary-container whitespace-pre-wrap leading-relaxed bg-surface-container/30 p-3 rounded-md border border-outline-variant/50 select-all">
-                  {item.prompt}
-                </p>
+                {isExpanded && (
+                  <p className="text-xs text-on-secondary-container whitespace-pre-wrap leading-relaxed bg-surface-container/30 p-3 rounded-md border border-outline-variant/50 select-all">
+                    {item.prompt}
+                  </p>
+                )}
               </div>
             );
           })
