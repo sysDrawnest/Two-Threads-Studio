@@ -49,13 +49,24 @@ export interface Product {
     options?: Array<{
       id: string;
       label: string;
-      type: 'text' | 'textarea' | 'select' | 'checkbox';
+      description?: string;
+      type: 'text' | 'textarea' | 'select' | 'checkbox' | 'number' | 'radio';
       required?: boolean;
       price: number;
       maxLength?: number;
       placeholder?: string;
       choices?: Array<{ label: string; value: string; price: number }>;
+      sortOrder?: number;
+      isActive?: boolean;
     }>;
+    specialRequest?: {
+      enabled: boolean;
+      heading?: string;
+      description?: string;
+      placeholder?: string;
+      required?: boolean;
+      maxLength?: number;
+    };
   } | null;
   materialsIncluded: string[];
   estimatedTime: string;
