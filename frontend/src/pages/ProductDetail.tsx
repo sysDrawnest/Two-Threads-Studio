@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -57,6 +57,8 @@ const ProductDetail: React.FC = () => {
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [activeImage, setActiveImage] = useState(0);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
   const addToCartMutation = useAddToCart();
   const setCartOpen = useCartStore(state => state.setCartOpen);
 
@@ -398,20 +400,52 @@ const ProductDetail: React.FC = () => {
 
           {/* Image Gallery - Mobile First */}
           <div className="flex flex-col gap-3 md:gap-4 order-1">
-            {/* Main Image Container */}
-            <div className="w-full aspect-[4/5] bg-surface-container overflow-hidden rounded-sm shadow-sm relative">
+            {/* Main Image Container (touch swipe enabled on mobile) */}
+            <div
+              className="w-full aspect-[4/5] bg-surface-container overflow-hidden rounded-sm shadow-sm relative touch-pan-y select-none"
+              onTouchStart={(e) => {
+                touchEndX.current = null;
+                touchStartX.current = e.targetTouches[0].clientX;
+              }}
+              onTouchMove={(e) => {
+                touchEndX.current = e.targetTouches[0].clientX;
+              }}
+              onTouchEnd={() => {
+                if (
+                  touchStartX.current === null ||
+                  touchEndX.current === null ||
+                  !Array.isArray(product.images) ||
+                  product.images.length <= 1
+                ) {
+                  return;
+                }
+                const delta = touchStartX.current - touchEndX.current;
+                const minSwipeDistance = 40;
+                if (delta > minSwipeDistance) {
+                  setActiveImage((prev) => (prev + 1) % product.images.length);
+                } else if (delta < -minSwipeDistance) {
+                  setActiveImage((prev) => (prev - 1 + product.images.length) % product.images.length);
+                }
+                touchStartX.current = null;
+                touchEndX.current = null;
+              }}
+            >
               <img
                 src={(Array.isArray(product.images) && (product.images[activeImage] || product.images[0])) || FALLBACK_PRODUCT_IMAGE}
                 alt={product.name}
+                draggable={false}
                 className="w-full h-full object-cover transition-opacity duration-500"
               />
               {/* Mobile Swipe Indicator */}
               {product.images.length > 1 && (
                 <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 md:hidden">
                   {product.images.map((_, i) => (
-                    <span
+                    <button
                       key={i}
-                      className={`w-1.5 h-1.5 rounded-full transition-colors ${activeImage === i ? 'bg-[#A34A38]' : 'bg-white/60'
+                      type="button"
+                      aria-label={`View image ${i + 1}`}
+                      onClick={() => setActiveImage(i)}
+                      className={`w-2 h-2 rounded-full transition-colors ${activeImage === i ? 'bg-[#A34A38]' : 'bg-white/70'
                         }`}
                     />
                   ))}
