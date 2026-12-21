@@ -286,7 +286,7 @@ export const PRODUCT_TYPE_TEMPLATES: Record<string, ProductTypeTemplate> = {
       { name: 'Colour', presets: ['Sand', 'Espresso', 'Terracotta', 'Black'] },
     ],
     fields: [
-      { key: 'swimwearStyle', label: 'Top / Set Style', type: 'select', options: ['Triangle Bikini', 'Two-Piece Crochet Set', 'High-Waisted Set', 'One-Piece Swimsuit', 'Crochet Resort Set'] },
+      { key: 'swimwearStyle', label: 'Top / Set Style', type: 'select', options: ['Triangle Bikini', 'Two-Piece Crochet Set', 'High-Waisted Set', 'One-Piece Swimsuit', 'Crochet Resort Set', 'Wrap Skirt / Sarong', 'Top Cover', 'Bikini Cover-Up', 'Beach Cover-Up Dress', 'Kaftan / Tunic Cover-Up', 'Crochet Sarong Set', 'Beachwear Kimono / Shrug'] },
       { key: 'bottomStyle', label: 'Bottom Style', type: 'text', placeholder: 'e.g. Tie-Side / High-Waisted / Cheeky' },
       { key: 'stitchPattern', label: 'Crochet Stitch Pattern', type: 'text', placeholder: 'e.g. Tight Cotton Weave / Shell Stitch' },
       { key: 'fabric', label: 'Yarn / Material', type: 'text', placeholder: 'e.g. Quick-Dry Cotton-Elastane Blend' },
