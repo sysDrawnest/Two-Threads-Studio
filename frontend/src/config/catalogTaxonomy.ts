@@ -306,7 +306,7 @@ export const PRODUCT_TYPE_TEMPLATES: Record<string, ProductTypeTemplate> = {
       { name: 'Colour', presets: ['Oatmeal', 'Charcoal', 'Moss'] },
     ],
     fields: [
-      { key: 'knitType', label: 'Knit / Crochet Type', type: 'select', options: ['Chunky Hand-Knit', 'Fine Gauge', 'Cable Knit', 'Crochet Knit', 'Granny Square'] },
+      { key: 'knitType', label: 'Knit / Crochet Type', type: 'select', options: ['Ribbed Crochet', 'Granny Square', 'Open-Work / Mesh Crochet', 'Textured / Bobble Stitch', 'Chunky Hand-Crochet', 'Chunky Hand-Knit', 'Cable Knit', 'Fine Gauge Knit'] },
       { key: 'material', label: 'Yarn / Material', type: 'text', placeholder: 'e.g. Organic Combed Cotton / Merino Blend' },
       { key: 'fit', label: 'Fit', type: 'select', options: ['Relaxed Fit', 'Boxy / Cropped', 'Classic Fit', 'Oversized'] },
       { key: 'color', label: 'Primary Colour', type: 'text', placeholder: 'e.g. Oatmeal' },
