@@ -819,6 +819,7 @@ export const ProductForm: React.FC = () => {
 
         seoTitle: product.seoTitle?.trim() || undefined,
         seoDescription: product.seoDescription?.trim() || undefined,
+        seoKeywords: product.seoKeywords?.trim() || undefined,
         canonicalUrl: cleanUrl(product.canonicalUrl),
         ogImageUrl: cleanUrl(
           galleryImages.find((g) => g.isPrimary)?.url ||
@@ -2168,6 +2169,20 @@ export const ProductForm: React.FC = () => {
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#4e3c30] mb-1.5">Meta Description</label>
                 <textarea name="seoDescription" value={product.seoDescription || ''} onChange={handleChange} rows={2} maxLength={160} placeholder="Concise summary for search engines..." className="w-full rounded-md border border-[#c8b5aa] px-3.5 py-2 text-sm outline-none" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#4e3c30] mb-1.5">Search Keywords (SEO)</label>
+                <input
+                  type="text"
+                  name="seoKeywords"
+                  value={product.seoKeywords || ''}
+                  onChange={handleChange}
+                  maxLength={250}
+                  placeholder="e.g. handmade crochet cardigan, ribbed sweater, artisan knitwear India"
+                  className="w-full rounded-md border border-[#c8b5aa] px-3.5 py-2 text-sm outline-none"
+                />
+                <p className="text-[11px] text-[#8b6f5c] mt-1">Comma-separated keywords to help search engines discover this product.</p>
               </div>
 
               <div className="flex flex-wrap gap-5 pt-2">
