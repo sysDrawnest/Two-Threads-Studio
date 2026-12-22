@@ -3,10 +3,10 @@ import PageContainer from '../components/layout/PageContainer';
 import { Link } from 'react-router-dom';
 import { ScrollReveal, StaggerContainer } from '../components/ui/ScrollReveal';
 
-// Assets (already in frontend/src/assets)
-import aboutImg1 from '../assets/stitch/close_up_of_high_quality_unbleached_linen_fabric_texture_natural_beige_tones.webp';
-import aboutImg2 from '../assets/stitch/hand_drawn_embroidery_patterns_and_sketches_on_paper_charcoal_pencil_artistic.webp';
-import aboutImg3 from '../assets/stitch/close_up_of_hands_carefully_packing_an_embroidery_kit_with_recycled_paper_and.webp';
+// Assets (frontend/src/assets)
+import aboutImg1 from '../assets/aboutImg1.png';
+import aboutImg2 from '../assets/aboutImg2.png';
+import aboutImg3 from '../assets/aboutImg3.png';
 import aboutHeroBanner from '../assets/about page banner .jpeg';
 
 const CRAFT_DEPARTMENTS = [
