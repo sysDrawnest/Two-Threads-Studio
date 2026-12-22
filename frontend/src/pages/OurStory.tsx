@@ -4,10 +4,11 @@ import { Link } from 'react-router-dom';
 import { ScrollReveal, StaggerContainer } from '../components/ui/ScrollReveal';
 
 // Assets (frontend/src/assets)
+import craftSourcingImg from '../assets/stitch/close_up_of_high_quality_unbleached_linen_fabric_texture_natural_beige_tones.webp';
+import craftFinishingImg from '../assets/stitch/close_up_of_hands_carefully_packing_an_embroidery_kit_with_recycled_paper_and.webp';
 import aboutImg1 from '../assets/aboutImg1.png';
 import aboutImg2 from '../assets/aboutImg2.png';
 import aboutImg3 from '../assets/aboutImg3.png';
-import aboutHeroBanner from '../assets/about page banner .jpeg';
 
 const CRAFT_DEPARTMENTS = [
   {
@@ -64,7 +65,7 @@ const OurStory: React.FC = () => {
       <section className="relative w-full py-20 md:py-32 px-6 md:px-16 text-center overflow-hidden bg-[#1C1C1B] flex items-center justify-center min-h-[420px] md:min-h-[540px]">
         {/* Background Image */}
         <img
-          src={aboutHeroBanner}
+          src={aboutImg2}
           alt="Our Story Header - Two Threads Studio"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-75"
         />
@@ -110,19 +111,19 @@ const OurStory: React.FC = () => {
               {
                 num: '01',
                 title: 'Sourcing',
-                img: aboutImg1,
+                img: craftSourcingImg,
                 text: 'We begin with honest, tactile materials—breathable organic cotton, unbleached linen, soft crochet yarns, and natural accents selected for comfort, drape, and lasting quality.',
               },
               {
                 num: '02',
                 title: 'Design & Craft',
-                img: aboutImg2,
+                img: aboutImg3,
                 text: 'Every motif, garment, and artwork is sketched and handcrafted in small batches. Whether it is delicate hand embroidery, intricate crochet, or textured Lippan art, each piece carries the warmth of the maker’s hands.',
               },
               {
                 num: '03',
                 title: 'Finishing & Care',
-                img: aboutImg3,
+                img: craftFinishingImg,
                 text: 'Before leaving our studio, every item is inspected, steam-finished, and wrapped carefully in recycled paper packaging—ready to wear, display, gift, or stitch at home.',
               },
             ].map((step, i) => (
@@ -180,8 +181,8 @@ const OurStory: React.FC = () => {
           <ScrollReveal direction="right" className="w-full lg:w-7/12 order-1 lg:order-2 relative">
             <div className="aspect-[3/4] md:aspect-[4/5] overflow-hidden bg-surface-container">
               <img
-                src={aboutImg2}
-                alt="Hand-drawn designs and studio workspace at TwoThreads Studio"
+                src={aboutImg1}
+                alt="Handcrafted workspace at TwoThreads Studio"
                 className="w-full h-full object-cover grayscale opacity-90 hover:grayscale-0 hover:opacity-100 transition-all duration-1000"
               />
             </div>
