@@ -2006,12 +2006,13 @@ model CustomCommission {
   referenceNumber       String                   @unique
   userId                String?
   fullName              String
-  email                 String
+  email                 String?
   phone                 String
+  interest              String?
   serviceType           CustomServiceType        @default(TEXTILE_GIFT_ACCESSORY)
   fulfilmentMethod      CustomFulfilmentMethod   @default(STUDIO_SOURCED_ONLINE)
   category              CustomCommissionCategory @default(OTHER)
-  description           String
+  description           String                   @default("")
   dimensions            String?
   colorPalette          String?
   quantity              Int                      @default(1)

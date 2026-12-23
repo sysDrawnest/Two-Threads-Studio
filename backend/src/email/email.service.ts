@@ -144,6 +144,9 @@ export const emailService = {
   sendCustomCommissionConfirmation: async (
     payload: CustomCommissionEmailPayload
   ): Promise<SendEmailResult> => {
+    if (!payload.email) {
+      return { success: false, error: 'No customer email provided' };
+    }
     const { subject, html } = customCommissionConfirmationTemplate(payload);
     return emailService.send({
       to: payload.email,

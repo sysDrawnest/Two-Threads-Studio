@@ -2,14 +2,28 @@ import { Request, Response } from 'express';
 import { catchAsync } from '../utils/catchAsync';
 import { successResponse } from '../utils/response';
 import { HTTP_STATUS } from '../constants/httpStatus';
+import { AppError } from '../utils/AppError';
 import { customCommissionService } from '../services/customCommission.service';
 
 export const customCommissionController = {
   create: catchAsync(async (req: Request, res: Response) => {
     const files = (req.files as Express.Multer.File[]) || [];
     const userId = req.user?.id;
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
 
-    const result = await customCommissionService.createCommission(req.body, files, userId);
+    if (!description && files.length === 0) {
+      throw new AppError(
+        'Please write a few words about your idea or add at least one photo.',
+        HTTP_STATUS.BAD_REQUEST,
+        'DESCRIPTION_OR_IMAGE_REQUIRED'
+      );
+    }
+
+    const result = await customCommissionService.createCommission(
+      { ...req.body, description },
+      files,
+      userId
+    );
 
     return successResponse(
       res,

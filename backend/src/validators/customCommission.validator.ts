@@ -76,28 +76,43 @@ export const createCustomCommissionSchema = z.object({
         .trim()
         .min(2, 'Full name must be at least 2 characters')
         .max(120, 'Full name cannot exceed 120 characters'),
-      email: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .email('Please provide a valid email address')
-        .max(180, 'Email address is too long'),
+      email: z.preprocess(
+        (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+        z
+          .string()
+          .trim()
+          .toLowerCase()
+          .email('Please provide a valid email address')
+          .max(180, 'Email address is too long')
+          .optional()
+      ),
       phone: z
         .string()
         .trim()
-        .min(7, 'Please provide a valid phone number')
+        .min(7, 'Please provide a valid WhatsApp / phone number')
         .max(20, 'Phone number cannot exceed 20 characters')
         .regex(/^[+\d\s()-]{7,20}$/, 'Phone number contains invalid characters'),
 
-      serviceType: z.nativeEnum(CustomServiceType).default(CustomServiceType.TEXTILE_GIFT_ACCESSORY),
-      fulfilmentMethod: z.nativeEnum(CustomFulfilmentMethod).optional(),
-      category: z.nativeEnum(CustomCommissionCategory).optional(),
+      interest: optionalTrimmedString(100),
+      serviceType: z.preprocess(
+        (v) => (v === '' ? undefined : v),
+        z.nativeEnum(CustomServiceType).optional()
+      ),
+      fulfilmentMethod: z.preprocess(
+        (v) => (v === '' ? undefined : v),
+        z.nativeEnum(CustomFulfilmentMethod).optional()
+      ),
+      category: z.preprocess(
+        (v) => (v === '' ? undefined : v),
+        z.nativeEnum(CustomCommissionCategory).optional()
+      ),
 
       description: z
         .string()
         .trim()
-        .min(20, 'Please describe your request in at least 20 characters')
-        .max(3000, 'Description cannot exceed 3000 characters'),
+        .max(3000, 'Description cannot exceed 3000 characters')
+        .optional()
+        .default(''),
       dimensions: optionalTrimmedString(200),
       colorPalette: optionalTrimmedString(200),
       quantity: z.coerce
@@ -139,6 +154,12 @@ export const createCustomCommissionSchema = z.object({
       visitNotes: optionalTrimmedString(1000),
     })
     .superRefine((data, ctx) => {
+      // New simple enquiries (chip-based or no explicit serviceType) only require
+      // name, valid phone, and either a description or at least one photo (checked in controller).
+      if (data.interest || !data.serviceType) {
+        return;
+      }
+
       const effectiveFulfilment =
         data.fulfilmentMethod ??
         (data.serviceType === CustomServiceType.DIY_KIT

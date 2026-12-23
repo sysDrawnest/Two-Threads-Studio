@@ -39,6 +39,13 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 function summarizeCommission(item: CustomCommission): string {
+  if (item.interest) {
+    return item.description
+      ? item.description.slice(0, 70) + (item.description.length > 70 ? '…' : '')
+      : item.referenceImages?.length
+        ? `${item.referenceImages.length} reference photo${item.referenceImages.length > 1 ? 's' : ''}`
+        : item.interest;
+  }
   if (item.serviceType === 'PERSONALISED_GARMENT') {
     const parts = [item.garmentType, item.garmentSize, item.garmentColor].filter(Boolean);
     return parts.length > 0 ? parts.join(' · ') : 'Personalised Garment';
@@ -336,28 +343,32 @@ export const CustomCommissionsManagement: React.FC = () => {
                       </AdminTableCell>
                       <AdminTableCell>
                         <div className="font-medium text-primary-container">{item.fullName}</div>
-                        <div className="text-xs text-on-secondary-container">{item.email}</div>
+                        <div className="text-xs text-on-secondary-container">{item.email || item.phone}</div>
                       </AdminTableCell>
                       <AdminTableCell>
                         <div className="text-xs font-semibold text-primary-container">
-                          {item.serviceTypeLabel || getServiceTypeLabel(item.serviceType)}
+                          {item.interest || item.serviceTypeLabel || getServiceTypeLabel(item.serviceType)}
                         </div>
                         <div className="text-[11px] text-on-secondary-container truncate max-w-[240px]">
-                          {summarizeCommission(item)} · Qty {item.quantity}
+                          {item.interest ? summarizeCommission(item) : `${summarizeCommission(item)} · Qty ${item.quantity}`}
                         </div>
                       </AdminTableCell>
                       <AdminTableCell>
-                        <AdminBadge
-                          variant={
-                            item.fulfilmentMethod === 'STUDIO_VISIT'
-                              ? 'terracotta'
-                              : item.fulfilmentMethod === 'DIY_KIT'
-                                ? 'sage'
-                                : 'stone'
-                          }
-                        >
-                          {item.fulfilmentMethodLabel || getFulfilmentLabel(item.fulfilmentMethod)}
-                        </AdminBadge>
+                        {item.interest ? (
+                          <span className="text-xs text-on-secondary-container">—</span>
+                        ) : (
+                          <AdminBadge
+                            variant={
+                              item.fulfilmentMethod === 'STUDIO_VISIT'
+                                ? 'terracotta'
+                                : item.fulfilmentMethod === 'DIY_KIT'
+                                  ? 'sage'
+                                  : 'stone'
+                            }
+                          >
+                            {item.fulfilmentMethodLabel || getFulfilmentLabel(item.fulfilmentMethod)}
+                          </AdminBadge>
+                        )}
                       </AdminTableCell>
                       <AdminTableCell>
                         {new Date(item.createdAt).toLocaleDateString('en-IN', {
@@ -441,10 +452,14 @@ export const CustomCommissionsManagement: React.FC = () => {
                   {COMMISSION_STATUS_META[selectedCommission.status]?.label ||
                     selectedCommission.status}
                 </AdminBadge>
-                <AdminBadge variant="stone">
-                  {selectedCommission.serviceTypeLabel ||
-                    getServiceTypeLabel(selectedCommission.serviceType)}
-                </AdminBadge>
+                {selectedCommission.interest ? (
+                  <AdminBadge variant="stone">{selectedCommission.interest}</AdminBadge>
+                ) : (
+                  <AdminBadge variant="stone">
+                    {selectedCommission.serviceTypeLabel ||
+                      getServiceTypeLabel(selectedCommission.serviceType)}
+                  </AdminBadge>
+                )}
                 {selectedCommission.userId && <AdminBadge variant="sage">Registered Account</AdminBadge>}
               </div>
               <span className="text-xs text-on-secondary-container">
@@ -493,9 +508,12 @@ export const CustomCommissionsManagement: React.FC = () => {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="block text-on-secondary-container">Selected Service</span>
+                  <span className="block text-on-secondary-container">
+                    {selectedCommission.interest ? 'Interest' : 'Selected Service'}
+                  </span>
                   <span className="font-medium text-primary-container">
-                    {selectedCommission.serviceTypeLabel ||
+                    {selectedCommission.interest ||
+                      selectedCommission.serviceTypeLabel ||
                       getServiceTypeLabel(selectedCommission.serviceType)}
                   </span>
                 </div>
@@ -687,8 +705,10 @@ export const CustomCommissionsManagement: React.FC = () => {
               </h3>
 
               <p className="font-medium text-primary-container">
-                {selectedCommission.fulfilmentMethodLabel ||
-                  getFulfilmentLabel(selectedCommission.fulfilmentMethod)}
+                {selectedCommission.interest
+                  ? 'To be discussed in WhatsApp chat'
+                  : selectedCommission.fulfilmentMethodLabel ||
+                    getFulfilmentLabel(selectedCommission.fulfilmentMethod)}
               </p>
 
               {selectedCommission.fulfilmentMethod === 'STUDIO_VISIT' && (

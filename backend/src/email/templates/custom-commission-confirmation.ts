@@ -22,8 +22,9 @@ function row(label: string, value: string | number | null | undefined, accent = 
 export interface CustomCommissionEmailPayload {
   referenceNumber: string;
   fullName: string;
-  email: string;
+  email?: string | null;
   phone: string;
+  interest?: string | null;
   serviceType: 'PERSONALISED_GARMENT' | 'TEXTILE_GIFT_ACCESSORY' | 'DIY_KIT';
   serviceTypeLabel: string;
   fulfilmentMethod: 'STUDIO_VISIT' | 'STUDIO_SOURCED_ONLINE' | 'DIY_KIT';
@@ -203,8 +204,8 @@ export function customCommissionAdminNotificationTemplate(commission: CustomComm
       ${row('Customer', commission.fullName)}
       ${row('Email', commission.email)}
       ${row('Phone', commission.phone)}
-      ${row('Service Type', commission.serviceTypeLabel)}
-      ${row('Fulfilment Method', commission.fulfilmentMethodLabel)}
+      ${commission.interest ? row('Interest', commission.interest) : row('Service Type', commission.serviceTypeLabel)}
+      ${commission.interest ? '' : row('Fulfilment Method', commission.fulfilmentMethodLabel)}
       ${row('Garment / Item', commission.garmentType || commission.textileItemType || commission.diyKitSpecs?.preferredDesign)}
       ${row('Quantity', commission.quantity)}
       ${row('Reference Images', commission.referenceImageCount)}

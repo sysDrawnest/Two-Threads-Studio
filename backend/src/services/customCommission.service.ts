@@ -45,12 +45,13 @@ export interface VerifiedReferenceImage {
 
 export interface CreateCustomCommissionInput {
   fullName: string;
-  email: string;
+  email?: string | null;
   phone: string;
-  serviceType: CustomServiceType;
+  interest?: string | null;
+  serviceType?: CustomServiceType;
   fulfilmentMethod?: CustomFulfilmentMethod;
   category?: CustomCommissionCategory;
-  description: string;
+  description?: string;
   dimensions?: string;
   colorPalette?: string;
   quantity: number;
@@ -142,10 +143,15 @@ function sanitizeForCustomer(commission: CustomCommission) {
 
   return {
     ...publicFields,
-    categoryLabel: COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
-    serviceTypeLabel: SERVICE_TYPE_LABELS[commission.serviceType] || commission.serviceType,
-    fulfilmentMethodLabel:
-      FULFILMENT_METHOD_LABELS[commission.fulfilmentMethod] || commission.fulfilmentMethod,
+    categoryLabel: commission.interest
+      ? null
+      : COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
+    serviceTypeLabel: commission.interest
+      ? null
+      : SERVICE_TYPE_LABELS[commission.serviceType] || commission.serviceType,
+    fulfilmentMethodLabel: commission.interest
+      ? null
+      : FULFILMENT_METHOD_LABELS[commission.fulfilmentMethod] || commission.fulfilmentMethod,
   };
 }
 
@@ -156,10 +162,15 @@ function formatForAdmin(commission: CustomCommission & { user?: any }) {
       commission.estimatedGarmentCost !== null && commission.estimatedGarmentCost !== undefined
         ? Number(commission.estimatedGarmentCost)
         : null,
-    categoryLabel: COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
-    serviceTypeLabel: SERVICE_TYPE_LABELS[commission.serviceType] || commission.serviceType,
-    fulfilmentMethodLabel:
-      FULFILMENT_METHOD_LABELS[commission.fulfilmentMethod] || commission.fulfilmentMethod,
+    categoryLabel: commission.interest
+      ? null
+      : COMMISSION_CATEGORY_LABELS[commission.category] || commission.category,
+    serviceTypeLabel: commission.interest
+      ? null
+      : SERVICE_TYPE_LABELS[commission.serviceType] || commission.serviceType,
+    fulfilmentMethodLabel: commission.interest
+      ? null
+      : FULFILMENT_METHOD_LABELS[commission.fulfilmentMethod] || commission.fulfilmentMethod,
   };
 }
 
@@ -208,21 +219,22 @@ export const customCommissionService = {
       });
     }
 
+    const isSimpleEnquiry = Boolean(input.interest) || !input.serviceType;
     const serviceType = input.serviceType || CustomServiceType.TEXTILE_GIFT_ACCESSORY;
     const fulfilmentMethod =
       serviceType === CustomServiceType.DIY_KIT
         ? CustomFulfilmentMethod.DIY_KIT
         : input.fulfilmentMethod || CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE;
 
-    const category = inferLegacyCategory(input);
+    const category = isSimpleEnquiry ? CustomCommissionCategory.OTHER : inferLegacyCategory(input);
     const desiredDate = input.desiredCompletionDate ? new Date(input.desiredCompletionDate) : null;
     const visitDate =
-      fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT && input.preferredVisitDate
+      !isSimpleEnquiry && fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT && input.preferredVisitDate
         ? new Date(input.preferredVisitDate)
         : null;
 
     const diyKitSpecs =
-      serviceType === CustomServiceType.DIY_KIT
+      !isSimpleEnquiry && serviceType === CustomServiceType.DIY_KIT
         ? {
             preferredDesign: input.diyKitSpecs?.preferredDesign || input.diyPreferredDesign || null,
             hoopSize: input.diyKitSpecs?.hoopSize || input.diyHoopSize || input.dimensions || null,
@@ -256,15 +268,16 @@ export const customCommissionService = {
             referenceNumber,
             userId: userId || null,
             fullName: input.fullName,
-            email: input.email,
+            email: input.email ? input.email.trim() : null,
             phone: input.phone,
+            interest: input.interest || null,
             serviceType,
             fulfilmentMethod,
             category,
-            description: input.description,
+            description: input.description || '',
             dimensions: normalizedDimensions,
             colorPalette: normalizedPalette,
-            quantity: input.quantity,
+            quantity: input.quantity ?? 1,
             budgetRange: input.budgetRange || null,
             desiredCompletionDate: desiredDate,
             referenceImages: uploadedImages as unknown as Prisma.InputJsonValue,
@@ -335,7 +348,7 @@ export const customCommissionService = {
 
             status: CustomCommissionStatus.SUBMITTED,
             garmentSourcingStatus:
-              fulfilmentMethod === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE
+              !isSimpleEnquiry && fulfilmentMethod === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE
                 ? 'PENDING_AVAILABILITY_CHECK'
                 : null,
           },
@@ -358,16 +371,23 @@ export const customCommissionService = {
 
     // Dispatch emails non-blockingly — never fail/lose a saved request if email fails
     let emailSent = false;
-    const categoryLabel = COMMISSION_CATEGORY_LABELS[created.category] || created.category;
-    const serviceTypeLabel = SERVICE_TYPE_LABELS[created.serviceType] || created.serviceType;
-    const fulfilmentMethodLabel =
-      FULFILMENT_METHOD_LABELS[created.fulfilmentMethod] || created.fulfilmentMethod;
+    const isSimple = Boolean(created.interest);
+    const categoryLabel = isSimple
+      ? created.interest!
+      : COMMISSION_CATEGORY_LABELS[created.category] || created.category;
+    const serviceTypeLabel = isSimple
+      ? created.interest!
+      : SERVICE_TYPE_LABELS[created.serviceType] || created.serviceType;
+    const fulfilmentMethodLabel = isSimple
+      ? 'Not specified yet'
+      : FULFILMENT_METHOD_LABELS[created.fulfilmentMethod] || created.fulfilmentMethod;
 
     const emailPayload = {
       referenceNumber: created.referenceNumber,
       fullName: created.fullName,
       email: created.email,
       phone: created.phone,
+      interest: created.interest,
       serviceType: created.serviceType,
       serviceTypeLabel,
       fulfilmentMethod: created.fulfilmentMethod,
@@ -399,14 +419,16 @@ export const customCommissionService = {
       visitNotes: created.visitNotes,
     };
 
-    try {
-      const customerEmailRes = await emailService.sendCustomCommissionConfirmation(emailPayload);
-      emailSent = Boolean(customerEmailRes?.success);
-    } catch (err: any) {
-      logger.error(
-        { err: err?.message, commissionId: created.id },
-        '[CustomCommission] Failed to send customer confirmation email'
-      );
+    if (created.email) {
+      try {
+        const customerEmailRes = await emailService.sendCustomCommissionConfirmation(emailPayload);
+        emailSent = Boolean(customerEmailRes?.success);
+      } catch (err: any) {
+        logger.error(
+          { err: err?.message, commissionId: created.id },
+          '[CustomCommission] Failed to send customer confirmation email'
+        );
+      }
     }
 
     try {

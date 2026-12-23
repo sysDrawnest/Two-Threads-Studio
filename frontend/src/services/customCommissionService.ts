@@ -40,19 +40,30 @@ export interface DiyKitSpecs {
   additionalRequirements?: string | null;
 }
 
+export const CUSTOM_INTEREST_OPTIONS = [
+  'Embroidered clothing',
+  'Crochet',
+  'Baby & kids',
+  'Home & flowers',
+  'Wall art',
+  'DIY kit',
+  'Not sure',
+] as const;
+
 export interface CustomCommission {
   id: string;
   referenceNumber: string;
   userId?: string | null;
   fullName: string;
-  email: string;
+  email?: string | null;
   phone: string;
+  interest?: string | null;
   serviceType: CustomServiceType;
-  serviceTypeLabel?: string;
+  serviceTypeLabel?: string | null;
   fulfilmentMethod: CustomFulfilmentMethod;
-  fulfilmentMethodLabel?: string;
+  fulfilmentMethodLabel?: string | null;
   category: CustomCommissionCategory;
-  categoryLabel?: string;
+  categoryLabel?: string | null;
   description: string;
   dimensions?: string | null;
   colorPalette?: string | null;

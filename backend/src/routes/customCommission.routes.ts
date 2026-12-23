@@ -3,6 +3,7 @@ import multer, { MulterError } from 'multer';
 import { Role } from '@prisma/client';
 import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.middleware';
 import { validate } from '../middleware/validate';
+import { customCommissionLimiter } from '../config/rateLimit';
 import { AppError } from '../utils/AppError';
 import { HTTP_STATUS } from '../constants/httpStatus';
 import { customCommissionController } from '../controllers/customCommission.controller';
@@ -85,6 +86,7 @@ export const publicCustomCommissionRouter = Router();
 
 publicCustomCommissionRouter.post(
   '/',
+  customCommissionLimiter,
   optionalAuth,
   commissionUpload.array('referenceImages', MAX_FILES),
   handleCommissionMulterError,
