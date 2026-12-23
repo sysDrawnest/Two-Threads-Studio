@@ -89,14 +89,14 @@ export const createCustomCommissionSchema = z.object({
         .max(20, 'Phone number cannot exceed 20 characters')
         .regex(/^[+\d\s()-]{7,20}$/, 'Phone number contains invalid characters'),
 
-      serviceType: z.nativeEnum(CustomServiceType).default(CustomServiceType.TEXTILE_GIFT_ACCESSORY),
+      serviceType: z.nativeEnum(CustomServiceType),
       fulfilmentMethod: z.nativeEnum(CustomFulfilmentMethod).optional(),
       category: z.nativeEnum(CustomCommissionCategory).optional(),
 
       description: z
         .string()
         .trim()
-        .min(20, 'Please describe your request in at least 20 characters')
+        .min(10, 'Please describe your request in at least 10 characters')
         .max(3000, 'Description cannot exceed 3000 characters'),
       dimensions: optionalTrimmedString(200),
       colorPalette: optionalTrimmedString(200),
@@ -109,7 +109,7 @@ export const createCustomCommissionSchema = z.object({
       budgetRange: optionalTrimmedString(120),
       desiredCompletionDate: optionalFutureOrTodayDate('Desired completion date'),
 
-      // Garment-specific fields
+      // Optional garment / size-or-age fields
       garmentType: optionalTrimmedString(120),
       garmentSize: optionalTrimmedString(80),
       garmentColor: optionalTrimmedString(120),
@@ -120,12 +120,12 @@ export const createCustomCommissionSchema = z.object({
       embroideryDimensions: optionalTrimmedString(150),
       threadColors: optionalTrimmedString(200),
 
-      // Personalisation & Textile Gift fields
+      // Optional personalisation & textile gift fields
       personalisationText: optionalTrimmedString(300),
       textileItemType: optionalTrimmedString(120),
       giftOccasion: optionalTrimmedString(120),
 
-      // DIY Kit fields (either JSON object or flat fields)
+      // Optional DIY Kit fields (either JSON object or flat fields)
       diyKitSpecs: diyKitSpecsSchema,
       diyPreferredDesign: optionalTrimmedString(300),
       diyHoopSize: optionalTrimmedString(100),
@@ -133,135 +133,10 @@ export const createCustomCommissionSchema = z.object({
       diySkillLevel: optionalTrimmedString(100),
       diyAdditionalRequirements: optionalTrimmedString(1000),
 
-      // Studio visit preferences
+      // Optional studio visit preferences (date/time never required)
       preferredVisitDate: optionalFutureOrTodayDate('Preferred studio visit date'),
       preferredVisitTime: optionalTrimmedString(80),
       visitNotes: optionalTrimmedString(1000),
-    })
-    .superRefine((data, ctx) => {
-      const effectiveFulfilment =
-        data.fulfilmentMethod ??
-        (data.serviceType === CustomServiceType.DIY_KIT
-          ? CustomFulfilmentMethod.DIY_KIT
-          : CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE);
-
-      if (data.serviceType === CustomServiceType.DIY_KIT) {
-        if (effectiveFulfilment !== CustomFulfilmentMethod.DIY_KIT) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['fulfilmentMethod'],
-            message: 'DIY Embroidery Kits must use DIY_KIT fulfilment.',
-          });
-        }
-        const preferredDesign = data.diyKitSpecs?.preferredDesign || data.diyPreferredDesign;
-        const hoopSize = data.diyKitSpecs?.hoopSize || data.diyHoopSize || data.dimensions;
-        const palette = data.diyKitSpecs?.colorPalette || data.diyColorPalette || data.colorPalette;
-
-        if (!preferredDesign) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['diyPreferredDesign'],
-            message: 'Please specify a preferred design or pattern for your DIY kit.',
-          });
-        }
-        if (!hoopSize) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['diyHoopSize'],
-            message: 'Please select or enter a preferred hoop size.',
-          });
-        }
-        if (!palette) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['diyColorPalette'],
-            message: 'Please specify your preferred colour palette.',
-          });
-        }
-        return;
-      }
-
-      // Garment or Textile Gift cannot use DIY_KIT fulfilment
-      if (effectiveFulfilment === CustomFulfilmentMethod.DIY_KIT) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['fulfilmentMethod'],
-          message: 'Please choose either Studio Visit or Studio-Sourced Online for garments and textile gifts.',
-        });
-      }
-
-      if (data.serviceType === CustomServiceType.PERSONALISED_GARMENT) {
-        if (!data.garmentType) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['garmentType'],
-            message: 'Please select a garment type.',
-          });
-        }
-        if (!data.embroideryStyle) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['embroideryStyle'],
-            message: 'Please select an embroidery style.',
-          });
-        }
-
-        // For online sourcing, garment size, colour, placement, size & thread colours are required
-        if (effectiveFulfilment === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE) {
-          if (!data.garmentSize) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['garmentSize'],
-              message: 'Please specify your garment size for online sourcing.',
-            });
-          }
-          if (!data.garmentColor) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['garmentColor'],
-              message: 'Please specify your preferred garment colour.',
-            });
-          }
-          if (!data.embroideryPlacement) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['embroideryPlacement'],
-              message: 'Please select or describe the embroidery placement.',
-            });
-          }
-          if (!data.embroideryDimensions && !data.dimensions) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['embroideryDimensions'],
-              message: 'Please specify approximate embroidery dimensions.',
-            });
-          }
-          if (!data.threadColors && !data.colorPalette) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['threadColors'],
-              message: 'Please specify preferred thread colours.',
-            });
-          }
-        }
-      }
-
-      if (data.serviceType === CustomServiceType.TEXTILE_GIFT_ACCESSORY) {
-        if (!data.textileItemType && !data.category) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['textileItemType'],
-            message: 'Please select a textile gift or accessory item type.',
-          });
-        }
-        if (effectiveFulfilment === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE && !data.colorPalette && !data.threadColors) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['colorPalette'],
-            message: 'Please specify your preferred colours.',
-          });
-        }
-      }
     }),
 });
 
