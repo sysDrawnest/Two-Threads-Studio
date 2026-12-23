@@ -23,7 +23,6 @@ const SustainabilitySection = lazy(() => import('../components/sections/Sustaina
 const Reviews = lazy(() => import('../components/sections/Reviews'));
 const CommunityGallery = lazy(() => import('../components/sections/CommunityGallery'));
 const Learning = lazy(() => import('../components/sections/Learning'));
-const CorporateBulkOrders = lazy(() => import('../components/sections/CorporateOrders'));
 import { useFeatures } from '../hooks/useFeatures';
 
 // Lightweight fallback skeleton for lazy-loaded sections
@@ -154,12 +153,6 @@ const Home: React.FC = () => {
           </Suspense>
         </ViewportSection>
       )}
-
-      <ViewportSection rootMargin="600px 0px" minHeight={400} fallback={<SectionFallback />}>
-        <Suspense fallback={<SectionFallback />}>
-          <CorporateBulkOrders />
-        </Suspense>
-      </ViewportSection>
     </PageContainer>
   );
 };
