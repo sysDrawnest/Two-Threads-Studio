@@ -3,13 +3,13 @@ import { Eye, Palette, ExternalLink, Save, MapPin, PackageCheck, Scissors } from
 import toast from 'react-hot-toast';
 import { adminService } from '../../services/adminService';
 import {
-  ALL_SERVICE_TYPES,
   COMMISSION_STATUS_META,
   CustomCommission,
   CustomCommissionStatus,
   FULFILMENT_METHODS,
   GARMENT_SOURCING_STATUSES,
   GARMENT_TYPES,
+  SERVICE_TYPES,
   TEXTILE_ITEM_TYPES,
   getFulfilmentLabel,
   getServiceTypeLabel,
@@ -35,10 +35,6 @@ const STATUS_FILTER_OPTIONS = [
   { label: 'Submitted', value: 'SUBMITTED' },
   { label: 'Under Review', value: 'UNDER_REVIEW' },
   { label: 'Needs Info', value: 'NEEDS_INFORMATION' },
-  { label: 'Quoted', value: 'QUOTED' },
-  { label: 'Accepted', value: 'ACCEPTED' },
-  { label: 'In Progress', value: 'IN_PROGRESS' },
-  { label: 'Completed', value: 'COMPLETED' },
   { label: 'Declined', value: 'DECLINED' },
 ];
 
@@ -51,12 +47,8 @@ function summarizeCommission(item: CustomCommission): string {
     const parts = [item.diyKitSpecs?.preferredDesign, item.diyKitSpecs?.hoopSize].filter(Boolean);
     return parts.length > 0 ? parts.join(' · ') : 'DIY Embroidery Kit';
   }
-  if (item.serviceType === 'TEXTILE_GIFT_ACCESSORY') {
-    const parts = [item.textileItemType, item.personalisationText].filter(Boolean);
-    return parts.length > 0 ? parts.join(' · ') : item.categoryLabel || 'Textile Gift';
-  }
-  const parts = [item.garmentSize, item.colorPalette, item.dimensions].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : getServiceTypeLabel(item.serviceType);
+  const parts = [item.textileItemType, item.personalisationText].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : item.categoryLabel || 'Textile Gift';
 }
 
 export const CustomCommissionsManagement: React.FC = () => {
@@ -224,7 +216,7 @@ export const CustomCommissionsManagement: React.FC = () => {
                 className="rounded-lg border border-outline-variant bg-background px-3 py-1.5 text-xs font-medium text-primary-container focus:outline-none focus:ring-1 focus:ring-primary-container"
               >
                 <option value="">All Services</option>
-                {ALL_SERVICE_TYPES.map((s) => (
+                {SERVICE_TYPES.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label}
                   </option>
@@ -638,37 +630,6 @@ export const CustomCommissionsManagement: React.FC = () => {
                   </>
                 )}
 
-                {selectedCommission.serviceType !== 'PERSONALISED_GARMENT' &&
-                  selectedCommission.serviceType !== 'TEXTILE_GIFT_ACCESSORY' &&
-                  selectedCommission.serviceType !== 'DIY_KIT' && (
-                    <>
-                      {selectedCommission.garmentSize && (
-                        <div>
-                          <span className="block text-on-secondary-container">Size / Age</span>
-                          <span className="font-medium text-primary-container">
-                            {selectedCommission.garmentSize}
-                          </span>
-                        </div>
-                      )}
-                      {selectedCommission.colorPalette && (
-                        <div>
-                          <span className="block text-on-secondary-container">Preferred Colours</span>
-                          <span className="font-medium text-primary-container">
-                            {selectedCommission.colorPalette}
-                          </span>
-                        </div>
-                      )}
-                      {selectedCommission.dimensions && (
-                        <div>
-                          <span className="block text-on-secondary-container">Dimensions</span>
-                          <span className="font-medium text-primary-container">
-                            {selectedCommission.dimensions}
-                          </span>
-                        </div>
-                      )}
-                    </>
-                  )}
-
                 {selectedCommission.personalisationText && (
                   <div className="sm:col-span-2">
                     <span className="block text-on-secondary-container">
@@ -680,27 +641,25 @@ export const CustomCommissionsManagement: React.FC = () => {
                   </div>
                 )}
 
-                {selectedCommission.budgetRange && (
-                  <div>
-                    <span className="block text-on-secondary-container">Budget Range</span>
-                    <span className="font-medium text-primary-container">
-                      {selectedCommission.budgetRange}
-                    </span>
-                  </div>
-                )}
-                {selectedCommission.desiredCompletionDate && (
-                  <div>
-                    <span className="block text-on-secondary-container">
-                      Desired Completion Date
-                    </span>
-                    <span className="font-medium text-primary-container">
-                      {new Date(selectedCommission.desiredCompletionDate).toLocaleDateString(
-                        'en-IN',
-                        { day: 'numeric', month: 'short', year: 'numeric' }
-                      )}
-                    </span>
-                  </div>
-                )}
+                <div>
+                  <span className="block text-on-secondary-container">Budget Range</span>
+                  <span className="font-medium text-primary-container">
+                    {selectedCommission.budgetRange || 'Not specified'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-on-secondary-container">
+                    Desired Completion Date
+                  </span>
+                  <span className="font-medium text-primary-container">
+                    {selectedCommission.desiredCompletionDate
+                      ? new Date(selectedCommission.desiredCompletionDate).toLocaleDateString(
+                          'en-IN',
+                          { day: 'numeric', month: 'short', year: 'numeric' }
+                        )
+                      : 'Flexible'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -732,38 +691,33 @@ export const CustomCommissionsManagement: React.FC = () => {
                   getFulfilmentLabel(selectedCommission.fulfilmentMethod)}
               </p>
 
-              {selectedCommission.fulfilmentMethod === 'STUDIO_VISIT' &&
-                (selectedCommission.preferredVisitDate ||
-                  selectedCommission.preferredVisitTime ||
-                  selectedCommission.visitNotes) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {selectedCommission.preferredVisitDate && (
-                      <div>
-                        <span className="block text-on-secondary-container">Preferred Visit Date</span>
-                        <span className="text-primary-container">
-                          {new Date(selectedCommission.preferredVisitDate).toLocaleDateString(
+              {selectedCommission.fulfilmentMethod === 'STUDIO_VISIT' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <span className="block text-on-secondary-container">Preferred Visit Date</span>
+                    <span className="text-primary-container">
+                      {selectedCommission.preferredVisitDate
+                        ? new Date(selectedCommission.preferredVisitDate).toLocaleDateString(
                             'en-IN',
                             { day: 'numeric', month: 'short', year: 'numeric' }
-                          )}
-                        </span>
-                      </div>
-                    )}
-                    {selectedCommission.preferredVisitTime && (
-                      <div>
-                        <span className="block text-on-secondary-container">Preferred Visit Time</span>
-                        <span className="text-primary-container">
-                          {selectedCommission.preferredVisitTime}
-                        </span>
-                      </div>
-                    )}
-                    {selectedCommission.visitNotes && (
-                      <div className="sm:col-span-2">
-                        <span className="block text-on-secondary-container">Visit Notes</span>
-                        <span className="text-primary-container">{selectedCommission.visitNotes}</span>
-                      </div>
-                    )}
+                          )
+                        : 'Not specified'}
+                    </span>
                   </div>
-                )}
+                  <div>
+                    <span className="block text-on-secondary-container">Preferred Visit Time</span>
+                    <span className="text-primary-container">
+                      {selectedCommission.preferredVisitTime || 'Not specified'}
+                    </span>
+                  </div>
+                  {selectedCommission.visitNotes && (
+                    <div className="sm:col-span-2">
+                      <span className="block text-on-secondary-container">Visit Notes</span>
+                      <span className="text-primary-container">{selectedCommission.visitNotes}</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {selectedCommission.fulfilmentMethod === 'STUDIO_SOURCED_ONLINE' && (
                 <p className="text-on-secondary-container">
@@ -830,10 +784,6 @@ export const CustomCommissionsManagement: React.FC = () => {
                     <option value="SUBMITTED">Submitted</option>
                     <option value="UNDER_REVIEW">Under Review</option>
                     <option value="NEEDS_INFORMATION">Needs Information</option>
-                    <option value="QUOTED">Quoted</option>
-                    <option value="ACCEPTED">Accepted</option>
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="COMPLETED">Completed</option>
                     <option value="DECLINED">Declined</option>
                   </select>
                 </div>

@@ -24,15 +24,7 @@ export interface CustomCommissionEmailPayload {
   fullName: string;
   email: string;
   phone: string;
-  serviceType:
-    | 'CROCHET_WEAR_BAGS'
-    | 'EMBROIDERY_GIFTS'
-    | 'KIDS'
-    | 'HOME_ART'
-    | 'OTHER'
-    | 'PERSONALISED_GARMENT'
-    | 'TEXTILE_GIFT_ACCESSORY'
-    | 'DIY_KIT';
+  serviceType: 'PERSONALISED_GARMENT' | 'TEXTILE_GIFT_ACCESSORY' | 'DIY_KIT';
   serviceTypeLabel: string;
   fulfilmentMethod: 'STUDIO_VISIT' | 'STUDIO_SOURCED_ONLINE' | 'DIY_KIT';
   fulfilmentMethodLabel: string;
@@ -78,16 +70,13 @@ export interface CustomCommissionEmailPayload {
 }
 
 function getServiceOpeningMessage(payload: CustomCommissionEmailPayload): string {
-  if (payload.serviceType === 'DIY_KIT') {
-    return 'Thank you for your interest in creating something by hand. We will review your enquiry and get back to you with a quote shortly.';
-  }
   if (payload.serviceType === 'PERSONALISED_GARMENT') {
     return 'Thank you for sharing your idea with us. We will review your garment preferences and embroidery requirements and get back to you with the next steps.';
   }
-  if (payload.serviceType === 'TEXTILE_GIFT_ACCESSORY') {
-    return 'Thank you for sharing your personalised textile gift idea with us. We will review your item preferences and embroidery details and get back to you with the next steps.';
+  if (payload.serviceType === 'DIY_KIT') {
+    return 'Thank you for your interest in creating something by hand. We will review your preferred kit specifications and contact you shortly.';
   }
-  return 'Thank you for sharing your idea with TwoThreads Studio. We will review your request, check feasibility, and get back to you with a quote.';
+  return 'Thank you for sharing your personalised textile gift idea with us. We will review your item preferences and embroidery details and get back to you with the next steps.';
 }
 
 export function customCommissionConfirmationTemplate(commission: CustomCommissionEmailPayload): {
@@ -101,7 +90,7 @@ export function customCommissionConfirmationTemplate(commission: CustomCommissio
 
   const formattedDesiredDate = commission.desiredCompletionDate
     ? formatDate(commission.desiredCompletionDate)
-    : null;
+    : 'Flexible';
 
   const formattedVisitDate = commission.preferredVisitDate
     ? formatDate(commission.preferredVisitDate)
@@ -129,25 +118,18 @@ export function customCommissionConfirmationTemplate(commission: CustomCommissio
             row('Skill Level', commission.diyKitSpecs?.skillLevel),
             row('Additional Kit Notes', commission.diyKitSpecs?.additionalRequirements),
           ].join('')
-        : commission.serviceType === 'TEXTILE_GIFT_ACCESSORY'
-          ? [
-              row('Textile Item Type', commission.textileItemType),
-              row('Personalisation Text', commission.personalisationText),
-              row('Embroidery Style', commission.embroideryStyle),
-              row('Preferred Colours', commission.colorPalette),
-              row('Dimensions', commission.dimensions),
-              row('Occasion', commission.giftOccasion),
-            ].join('')
-          : [
-              row('Size / Age', commission.garmentSize),
-              row('Preferred Colours', commission.colorPalette),
-              row('Dimensions', commission.dimensions),
-            ].join('');
+        : [
+            row('Textile Item Type', commission.textileItemType || commission.categoryLabel),
+            row('Personalisation Text', commission.personalisationText),
+            row('Embroidery Style', commission.embroideryStyle),
+            row('Preferred Colours', commission.colorPalette),
+            row('Dimensions', commission.dimensions),
+            row('Occasion', commission.giftOccasion),
+          ].join('');
 
   const visitRows =
     commission.fulfilmentMethod === 'STUDIO_VISIT'
       ? [
-          row('Studio Visit', 'Requested'),
           row('Preferred Studio Visit Date', formattedVisitDate),
           row('Preferred Visit Time', commission.preferredVisitTime),
           row('Visit Notes', commission.visitNotes),
@@ -156,8 +138,8 @@ export function customCommissionConfirmationTemplate(commission: CustomCommissio
 
   const reviewNotice =
     commission.serviceType === 'DIY_KIT'
-      ? 'This is a kit enquiry for our studio to review — not a confirmed order. We will review your request and share a quote before you decide to proceed.'
-      : 'No payment now. This is a request for studio review — nothing is confirmed until you approve our quote.';
+      ? 'This submission is a DIY kit enquiry for our studio to review — not yet a confirmed order. We will review your kit specifications and share a quotation before you commit.'
+      : 'This submission is a commission request for studio review, not yet a confirmed order. Garment availability and design feasibility must be reviewed first, and a personalised quotation will be provided before you commit.';
 
   const content = `
     <p class="section-label">${escapeHtml(commission.serviceTypeLabel)} Request Received</p>
@@ -179,9 +161,9 @@ export function customCommissionConfirmationTemplate(commission: CustomCommissio
       ${row('Quantity', commission.quantity)}
       ${serviceSpecificRows}
       ${visitRows}
-      ${row('Budget Range', commission.budgetRange)}
-      ${row('Needed By', formattedDesiredDate)}
-      ${commission.referenceImageCount > 0 ? row('Reference Images Attached', commission.referenceImageCount) : ''}
+      ${row('Budget Range', commission.budgetRange || 'Not specified')}
+      ${row('Desired Completion Date', formattedDesiredDate)}
+      ${row('Reference Images Attached', commission.referenceImageCount)}
     </div>
 
     <div class="divider"></div>
@@ -223,12 +205,9 @@ export function customCommissionAdminNotificationTemplate(commission: CustomComm
       ${row('Phone', commission.phone)}
       ${row('Service Type', commission.serviceTypeLabel)}
       ${row('Fulfilment Method', commission.fulfilmentMethodLabel)}
-      ${row('Size / Age', commission.garmentSize)}
-      ${row('Preferred Colours', commission.colorPalette)}
       ${row('Garment / Item', commission.garmentType || commission.textileItemType || commission.diyKitSpecs?.preferredDesign)}
-      ${row('Budget Range', commission.budgetRange)}
       ${row('Quantity', commission.quantity)}
-      ${commission.referenceImageCount > 0 ? row('Reference Images', commission.referenceImageCount) : ''}
+      ${row('Reference Images', commission.referenceImageCount)}
     </div>
 
     <p class="section-label">Customer Brief</p>

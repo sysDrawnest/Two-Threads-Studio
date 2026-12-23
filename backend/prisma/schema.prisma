@@ -1977,10 +1977,6 @@ enum CustomCommissionStatus {
   SUBMITTED
   UNDER_REVIEW
   NEEDS_INFORMATION
-  QUOTED
-  ACCEPTED
-  IN_PROGRESS
-  COMPLETED
   DECLINED
 }
 
@@ -1994,12 +1990,6 @@ enum CustomCommissionCategory {
 }
 
 enum CustomServiceType {
-  CROCHET_WEAR_BAGS
-  EMBROIDERY_GIFTS
-  KIDS
-  HOME_ART
-  OTHER
-  // Legacy values retained for backward compatibility with existing records
   PERSONALISED_GARMENT
   TEXTILE_GIFT_ACCESSORY
   DIY_KIT

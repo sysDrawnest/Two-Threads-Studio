@@ -9,12 +9,6 @@ export type CustomCommissionCategory =
   | 'OTHER';
 
 export type CustomServiceType =
-  | 'CROCHET_WEAR_BAGS'
-  | 'EMBROIDERY_GIFTS'
-  | 'KIDS'
-  | 'HOME_ART'
-  | 'OTHER'
-  // Legacy values retained for old records
   | 'PERSONALISED_GARMENT'
   | 'TEXTILE_GIFT_ACCESSORY'
   | 'DIY_KIT';
@@ -28,10 +22,6 @@ export type CustomCommissionStatus =
   | 'SUBMITTED'
   | 'UNDER_REVIEW'
   | 'NEEDS_INFORMATION'
-  | 'QUOTED'
-  | 'ACCEPTED'
-  | 'IN_PROGRESS'
-  | 'COMPLETED'
   | 'DECLINED';
 
 export interface CommissionReferenceImage {
@@ -115,46 +105,6 @@ export interface CustomCommission {
   } | null;
 }
 
-/** New v2 service types (Phase 2 form will switch to these) */
-export const NEW_SERVICE_TYPES: Array<{
-  value: CustomServiceType;
-  label: string;
-  shortLabel: string;
-  tagline: string;
-}> = [
-  {
-    value: 'CROCHET_WEAR_BAGS',
-    label: 'Crochet Wear & Bags',
-    shortLabel: 'Crochet',
-    tagline: 'Handmade crochet cardigans, tops, dresses, swimwear & bags.',
-  },
-  {
-    value: 'EMBROIDERY_GIFTS',
-    label: 'Embroidery & Personalised Gifts',
-    shortLabel: 'Embroidery',
-    tagline: 'Hand-embroidered garments, handkerchiefs & personalised keepsakes.',
-  },
-  {
-    value: 'KIDS',
-    label: 'Kids',
-    shortLabel: 'Kids',
-    tagline: 'Soft handmade baby clothing sets, everyday wear & crochet toys.',
-  },
-  {
-    value: 'HOME_ART',
-    label: 'Home, Flowers & Art',
-    shortLabel: 'Home & Art',
-    tagline: 'Lippan art, wall décor, crochet bouquets & handmade home pieces.',
-  },
-  {
-    value: 'OTHER',
-    label: 'Something Else',
-    shortLabel: 'Other',
-    tagline: 'Share any custom handmade idea and we will review feasibility.',
-  },
-];
-
-/** Legacy v1 service types kept so the current live form & old records keep working */
 export const SERVICE_TYPES: Array<{
   value: CustomServiceType;
   label: string;
@@ -180,9 +130,6 @@ export const SERVICE_TYPES: Array<{
     tagline: 'Curated hoops, linen fabric, threads & printed patterns for stitching at home.',
   },
 ];
-
-/** Combined list of all new + legacy service types for admin filters and label resolution */
-export const ALL_SERVICE_TYPES = [...NEW_SERVICE_TYPES, ...SERVICE_TYPES];
 
 export const FULFILMENT_METHODS: Array<{
   value: CustomFulfilmentMethod;
@@ -286,7 +233,7 @@ export const GARMENT_SOURCING_STATUSES = [
   { value: 'ALTERNATIVE_SUGGESTED', label: 'Alternative Suggested' },
   { value: 'UNAVAILABLE', label: 'Currently Unavailable' },
   { value: 'STUDIO_IN_PERSON', label: 'To Select In Studio' },
-  { value: 'NOT_APPLICABLE', label: 'Not Applicable' },
+  { value: 'NOT_APPLICABLE', label: 'Not Applicable (DIY Kit)' },
 ];
 
 export const COMMISSION_CATEGORIES: Array<{
@@ -303,15 +250,11 @@ export const COMMISSION_CATEGORIES: Array<{
 
 export const COMMISSION_STATUS_META: Record<
   CustomCommissionStatus,
-  { label: string; badgeVariant: 'info' | 'warning' | 'gold' | 'error' | 'success' | 'terracotta' }
+  { label: string; badgeVariant: 'info' | 'warning' | 'gold' | 'error' }
 > = {
   SUBMITTED: { label: 'Submitted', badgeVariant: 'info' },
   UNDER_REVIEW: { label: 'Under Review', badgeVariant: 'warning' },
   NEEDS_INFORMATION: { label: 'Needs Information', badgeVariant: 'gold' },
-  QUOTED: { label: 'Quoted', badgeVariant: 'gold' },
-  ACCEPTED: { label: 'Accepted', badgeVariant: 'info' },
-  IN_PROGRESS: { label: 'In Progress', badgeVariant: 'terracotta' },
-  COMPLETED: { label: 'Completed', badgeVariant: 'success' },
   DECLINED: { label: 'Declined', badgeVariant: 'error' },
 };
 
@@ -321,7 +264,7 @@ export function getCategoryLabel(category: string): string {
 
 export function getServiceTypeLabel(serviceType?: string | null): string {
   if (!serviceType) return 'Custom Commission';
-  return ALL_SERVICE_TYPES.find((s) => s.value === serviceType)?.label || serviceType;
+  return SERVICE_TYPES.find((s) => s.value === serviceType)?.label || serviceType;
 }
 
 export function getFulfilmentLabel(fulfilment?: string | null): string {

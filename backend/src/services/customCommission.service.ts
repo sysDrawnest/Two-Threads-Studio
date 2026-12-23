@@ -24,29 +24,10 @@ export const COMMISSION_CATEGORY_LABELS: Record<CustomCommissionCategory, string
 };
 
 export const SERVICE_TYPE_LABELS: Record<CustomServiceType, string> = {
-  CROCHET_WEAR_BAGS: 'Crochet Wear & Bags',
-  EMBROIDERY_GIFTS: 'Embroidery & Personalised Gifts',
-  KIDS: 'Kids',
-  HOME_ART: 'Home, Flowers & Art',
-  OTHER: 'Something Else',
-  // Legacy values retained for old records
   PERSONALISED_GARMENT: 'Personalised Garments',
   TEXTILE_GIFT_ACCESSORY: 'Textile Gifts & Accessories',
   DIY_KIT: 'DIY Embroidery Kits',
 };
-
-const LEGACY_SERVICE_TYPES = new Set<CustomServiceType>([
-  CustomServiceType.PERSONALISED_GARMENT,
-  CustomServiceType.TEXTILE_GIFT_ACCESSORY,
-  CustomServiceType.DIY_KIT,
-]);
-
-const SIZE_OR_AGE_SERVICE_TYPES = new Set<CustomServiceType>([
-  CustomServiceType.CROCHET_WEAR_BAGS,
-  CustomServiceType.EMBROIDERY_GIFTS,
-  CustomServiceType.KIDS,
-  CustomServiceType.PERSONALISED_GARMENT,
-]);
 
 export const FULFILMENT_METHOD_LABELS: Record<CustomFulfilmentMethod, string> = {
   STUDIO_VISIT: 'Studio Visit',
@@ -124,56 +105,26 @@ function generateCandidateReferenceNumber(): string {
   return `TTC-${yy}${mm}${dd}-${suffix}`;
 }
 
-function deriveCategoryFromServiceType(input: CreateCustomCommissionInput): CustomCommissionCategory {
-  switch (input.serviceType) {
-    case CustomServiceType.CROCHET_WEAR_BAGS:
-      return CustomCommissionCategory.OTHER;
-    case CustomServiceType.EMBROIDERY_GIFTS:
-      return CustomCommissionCategory.EMBROIDERY_ARTWORK;
-    case CustomServiceType.KIDS:
-      return CustomCommissionCategory.OTHER;
-    case CustomServiceType.HOME_ART:
-      return CustomCommissionCategory.TEXTILE_DECOR;
-    case CustomServiceType.OTHER:
-      return CustomCommissionCategory.OTHER;
-    case CustomServiceType.PERSONALISED_GARMENT:
-      return CustomCommissionCategory.EMBROIDERY_ARTWORK;
-    case CustomServiceType.DIY_KIT:
-      return CustomCommissionCategory.PERSONALISED_HOOP;
-    case CustomServiceType.TEXTILE_GIFT_ACCESSORY: {
-      const item = (input.textileItemType || '').toLowerCase();
-      const occasion = (input.giftOccasion || '').toLowerCase();
-      if (item.includes('wedding') || occasion.includes('wedding')) {
-        return CustomCommissionCategory.WEDDING_GIFT;
-      }
-      if (item.includes('corporate') || occasion.includes('corporate')) {
-        return CustomCommissionCategory.CORPORATE_BULK;
-      }
-      if (item.includes('decor') || item.includes('hoop')) {
-        return CustomCommissionCategory.TEXTILE_DECOR;
-      }
-      return CustomCommissionCategory.OTHER;
-    }
-    default:
-      return CustomCommissionCategory.OTHER;
+function inferLegacyCategory(input: CreateCustomCommissionInput): CustomCommissionCategory {
+  if (input.category) return input.category;
+  if (input.serviceType === CustomServiceType.PERSONALISED_GARMENT) {
+    return CustomCommissionCategory.EMBROIDERY_ARTWORK;
   }
-}
-
-function deriveGarmentSourcingStatus(
-  serviceType: CustomServiceType,
-  fulfilmentMethod: CustomFulfilmentMethod
-): string | null {
-  if (LEGACY_SERVICE_TYPES.has(serviceType)) {
-    return fulfilmentMethod === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE
-      ? 'PENDING_AVAILABILITY_CHECK'
-      : null;
+  if (input.serviceType === CustomServiceType.DIY_KIT) {
+    return CustomCommissionCategory.PERSONALISED_HOOP;
   }
-  if (serviceType === CustomServiceType.EMBROIDERY_GIFTS) {
-    return fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT
-      ? 'STUDIO_IN_PERSON'
-      : 'PENDING_AVAILABILITY_CHECK';
+  const item = (input.textileItemType || '').toLowerCase();
+  const occasion = (input.giftOccasion || '').toLowerCase();
+  if (item.includes('wedding') || occasion.includes('wedding')) {
+    return CustomCommissionCategory.WEDDING_GIFT;
   }
-  return 'NOT_APPLICABLE';
+  if (item.includes('corporate') || occasion.includes('corporate')) {
+    return CustomCommissionCategory.CORPORATE_BULK;
+  }
+  if (item.includes('decor') || item.includes('hoop')) {
+    return CustomCommissionCategory.TEXTILE_DECOR;
+  }
+  return CustomCommissionCategory.OTHER;
 }
 
 /**
@@ -257,23 +208,20 @@ export const customCommissionService = {
       });
     }
 
-    const serviceType = input.serviceType;
+    const serviceType = input.serviceType || CustomServiceType.TEXTILE_GIFT_ACCESSORY;
     const fulfilmentMethod =
       serviceType === CustomServiceType.DIY_KIT
         ? CustomFulfilmentMethod.DIY_KIT
-        : input.fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT
-          ? CustomFulfilmentMethod.STUDIO_VISIT
-          : CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE;
+        : input.fulfilmentMethod || CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE;
 
-    const category = deriveCategoryFromServiceType(input);
-    const garmentSourcingStatus = deriveGarmentSourcingStatus(serviceType, fulfilmentMethod);
+    const category = inferLegacyCategory(input);
     const desiredDate = input.desiredCompletionDate ? new Date(input.desiredCompletionDate) : null;
     const visitDate =
       fulfilmentMethod === CustomFulfilmentMethod.STUDIO_VISIT && input.preferredVisitDate
         ? new Date(input.preferredVisitDate)
         : null;
 
-    const rawDiySpecs =
+    const diyKitSpecs =
       serviceType === CustomServiceType.DIY_KIT
         ? {
             preferredDesign: input.diyKitSpecs?.preferredDesign || input.diyPreferredDesign || null,
@@ -284,10 +232,6 @@ export const customCommissionService = {
             additionalRequirements:
               input.diyKitSpecs?.additionalRequirements || input.diyAdditionalRequirements || null,
           }
-        : null;
-    const diyKitSpecs =
-      rawDiySpecs && Object.values(rawDiySpecs).some((v) => v !== null && v !== '')
-        ? rawDiySpecs
         : null;
 
     const normalizedDimensions =
@@ -329,9 +273,10 @@ export const customCommissionService = {
               serviceType === CustomServiceType.PERSONALISED_GARMENT
                 ? input.garmentType || null
                 : null,
-            garmentSize: SIZE_OR_AGE_SERVICE_TYPES.has(serviceType)
-              ? input.garmentSize || null
-              : null,
+            garmentSize:
+              serviceType === CustomServiceType.PERSONALISED_GARMENT
+                ? input.garmentSize || null
+                : null,
             garmentColor:
               serviceType === CustomServiceType.PERSONALISED_GARMENT
                 ? input.garmentColor || null
@@ -389,7 +334,10 @@ export const customCommissionService = {
                 : null,
 
             status: CustomCommissionStatus.SUBMITTED,
-            garmentSourcingStatus,
+            garmentSourcingStatus:
+              fulfilmentMethod === CustomFulfilmentMethod.STUDIO_SOURCED_ONLINE
+                ? 'PENDING_AVAILABILITY_CHECK'
+                : null,
           },
         });
         break;
