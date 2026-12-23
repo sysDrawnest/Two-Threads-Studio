@@ -10,6 +10,7 @@ import {
   getServiceTypeLabel,
 } from '../services/customCommissionService';
 import { buildWhatsAppUrl } from '../config/whatsapp';
+import { apiClient } from '../services/apiClient';
 import {
   ImagePlus,
   X,
@@ -90,6 +91,20 @@ export default function CustomOrders() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedCommission, setSubmittedCommission] = useState<CustomCommission | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [studioWhatsApp, setStudioWhatsApp] = useState<string | null>(null);
+
+  // Fetch studio WhatsApp / support phone configured in Admin Settings
+  useEffect(() => {
+    apiClient
+      .get('/settings/public')
+      .then((res) => {
+        const phoneVal = res.data?.data?.supportPhone || res.data?.supportPhone || null;
+        if (phoneVal) setStudioWhatsApp(String(phoneVal));
+      })
+      .catch(() => {
+        // Fallback to env/default in buildWhatsAppUrl
+      });
+  }, []);
 
   // Past requests state (logged-in customers)
   const [myCommissions, setMyCommissions] = useState<CustomCommission[]>([]);
@@ -250,7 +265,7 @@ export default function CustomOrders() {
       parts[0] += `, needed by ${formatShortDate(commission.desiredCompletionDate)}`;
     }
     parts[0] += '.';
-    return buildWhatsAppUrl(parts[0]);
+    return buildWhatsAppUrl(parts[0], studioWhatsApp);
   };
 
   const todayIso = new Date().toISOString().split('T')[0];
@@ -371,7 +386,8 @@ export default function CustomOrders() {
                     </div>
                     <a
                       href={buildWhatsAppUrl(
-                        `Hi TwoThreads, I tried sending a custom order idea on the website.${description.trim() ? `\n\n${description.trim()}` : ''}`
+                        `Hi TwoThreads, I tried sending a custom order idea on the website.${description.trim() ? `\n\n${description.trim()}` : ''}`,
+                        studioWhatsApp
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -774,7 +790,10 @@ export default function CustomOrders() {
           <p className="text-base text-[#2d2520]/80">
             Prefer to talk it through first?{' '}
             <a
-              href={buildWhatsAppUrl("Hi TwoThreads, I have a quick question about a custom order.")}
+              href={buildWhatsAppUrl(
+                "Hi TwoThreads, I have a quick question about a custom order.",
+                studioWhatsApp
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#A34A38] underline underline-offset-4 hover:text-[#8d3d2d] font-medium"

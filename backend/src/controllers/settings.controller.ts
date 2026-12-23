@@ -38,6 +38,33 @@ const mapSettingsToFrontend = (settings: any) => {
 };
 
 export const settingsController = {
+  // ── Public contact info (no auth — exposes only non-sensitive contact details) ──
+  getPublicContact: async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const settings = await prisma.studioSettings.findUnique({
+        where: SINGLETON_WHERE,
+        select: {
+          supportPhone: true,
+          companyPhone: true,
+          supportEmail: true,
+          companyEmail: true,
+          supportHours: true,
+        },
+      });
+      return successResponse(
+        res,
+        {
+          supportPhone: settings?.supportPhone || settings?.companyPhone || null,
+          supportEmail: settings?.supportEmail || settings?.companyEmail || null,
+          supportHours: settings?.supportHours || null,
+        },
+        'Public contact info fetched'
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+
   // ── Get settings ──────────────────────────────────────────────────────────
   getSettings: async (req: Request, res: Response, next: NextFunction) => {
     try {

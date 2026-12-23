@@ -258,13 +258,17 @@ export const AdminSettings: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-on-secondary-container mb-1">Support Phone</label>
+                  <label className="block text-sm font-medium text-on-secondary-container mb-1">Support / WhatsApp Phone</label>
                   <input 
                     type="text" 
+                    placeholder="e.g. +91 9876543210"
                     value={formData.company?.supportPhone || ''} 
                     onChange={(e) => handleInputChange('company', 'supportPhone', e.target.value)}
                     className="w-full rounded-md border border-outline-variant px-3.5 py-2 text-sm focus:ring-1 focus:ring-primary-container outline-none" 
                   />
+                  <p className="text-xs text-on-secondary-container/70 mt-1">
+                    Include country code (e.g. +91). Used for the Custom Orders WhatsApp button.
+                  </p>
                 </div>
 
                 <div className="md:col-span-2">

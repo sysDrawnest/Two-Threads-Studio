@@ -7,6 +7,8 @@ export const WHATSAPP_NUMBER =
   (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined)?.replace(/\D/g, '') ||
   '910000000000';
 
-export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+export function buildWhatsAppUrl(message: string, phoneOverride?: string | null): string {
+  const digits = phoneOverride ? phoneOverride.replace(/\D/g, '') : '';
+  const target = digits.length >= 7 ? digits : WHATSAPP_NUMBER;
+  return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
 }

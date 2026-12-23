@@ -107,6 +107,10 @@ router.use('/admin/features',             adminFeatureRouter);
 router.use('/maintenance',                publicMaintenanceRouter);
 router.use('/admin/settings/maintenance', adminMaintenanceRouter);
 
+// Public Studio Contact Info (WhatsApp / Support Phone)
+import { settingsController } from '../controllers/settings.controller';
+router.get('/settings/public', settingsController.getPublicContact);
+
 export default router;
 
 
