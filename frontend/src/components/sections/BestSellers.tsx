@@ -17,12 +17,27 @@ import { productService } from '../../services/productService';
 import type { Product } from '../../data/products';
 import { ArrowRight } from 'lucide-react';
 
-type FilterKey = 'All' | 'Embroidery' | 'Crochet' | 'Macram\u00e9' | 'Lippan Art' | 'Handkerchiefs' | 'Gift Sets';
+type FilterKey = 'ALL' | 'MEN' | 'WOMEN' | 'KIDS' | 'HOME_LIVING' | 'CRAFT_DIY' | 'ART';
 
-const filters: FilterKey[] = ['All', 'Embroidery', 'Crochet', 'Macram\u00e9', 'Lippan Art', 'Handkerchiefs', 'Gift Sets'];
+const DEPARTMENT_FILTERS: Array<{ key: FilterKey; label: string }> = [
+  { key: 'ALL', label: 'All Bestsellers' },
+  { key: 'MEN', label: 'Men' },
+  { key: 'WOMEN', label: 'Women' },
+  { key: 'KIDS', label: 'Kids' },
+  { key: 'HOME_LIVING', label: 'Home & Living' },
+  { key: 'CRAFT_DIY', label: 'Craft & DIY' },
+  { key: 'ART', label: 'Art' },
+];
+
+const normalizeDept = (dept?: string | null): string => {
+  const d = (dept || '').toUpperCase();
+  if (d === 'HOME_DECOR') return 'HOME_LIVING';
+  if (d === 'CRAFT_SUPPLIES') return 'CRAFT_DIY';
+  return d;
+};
 
 export default function BestSellers() {
-  const [activeFilter, setActiveFilter] = useState<FilterKey>('All');
+  const [activeFilter, setActiveFilter] = useState<FilterKey>('ALL');
 
   const { data: productsData, isLoading } = useQuery({
     queryKey: ['best-sellers'],
@@ -33,8 +48,9 @@ export default function BestSellers() {
   const products: Product[] = productsData ?? [];
 
   const filteredProducts = products.filter((p: Product) => {
-    if (activeFilter === 'All') return true;
-    return p.productCategory === activeFilter;
+    if (activeFilter === 'ALL') return true;
+    const dept = normalizeDept((p as any).department || (p as any).category?.department);
+    return dept === activeFilter;
   }).slice(0, 8);
 
   return (
@@ -52,19 +68,19 @@ export default function BestSellers() {
             The pieces our community keeps coming back for
           </p>
 
-          {/* Category Filter Pills */}
+          {/* Department Filter Pills */}
           <div className="flex flex-wrap justify-center gap-2 mt-8">
-            {filters.map((filter) => (
+            {DEPARTMENT_FILTERS.map((filter) => (
               <button
-                key={filter}
-                onClick={() => setActiveFilter(filter)}
+                key={filter.key}
+                onClick={() => setActiveFilter(filter.key)}
                 className={`font-sans text-[10px] sm:text-xs tracking-wider uppercase px-4 py-2 border transition-all duration-300 cursor-pointer ${
-                  activeFilter === filter
+                  activeFilter === filter.key
                     ? 'bg-[#1C1C1B] text-[#FAF9F7] border-[#1C1C1B]'
                     : 'bg-transparent text-neutral-500 border-neutral-200 hover:border-neutral-400'
                 }`}
               >
-                {filter === 'All' ? 'All Bestsellers' : filter}
+                {filter.label}
               </button>
             ))}
           </div>
