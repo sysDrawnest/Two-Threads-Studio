@@ -99,7 +99,7 @@ const Home: React.FC = () => {
         </Suspense>
       </ViewportSection>
 
-      <ViewportSection rootMargin="600px 0px" minHeight={400} fallback={<SectionFallback />}>
+      <ViewportSection rootMargin="600px 0px" minHeight={0} fallback={<SectionFallback />}>
         <Suspense fallback={<SectionFallback />}>
           <SacredTraditionsCollection />
         </Suspense>
