@@ -22,6 +22,7 @@ import {
   getServiceTypeLabel,
 } from '../services/customCommissionService';
 import { getFriendlyErrorMessage } from '../utils/getFriendlyErrorMessage';
+import { buildWhatsAppUrl } from '../config/whatsapp';
 import {
   Upload,
   X,
@@ -1948,14 +1949,26 @@ export default function CustomOrders() {
                       Submission is a request for review &amp; quotation — not a confirmed order or payment.
                     </span>
                   </p>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="inline-flex items-center justify-center gap-2 bg-[#2d2520] hover:bg-[#A34A38] disabled:opacity-50 text-[#f5f0eb] font-sans text-xs tracking-[0.2em] uppercase px-8 py-4 transition-colors cursor-pointer shrink-0"
-                  >
-                    <span>{isSubmitting ? 'Sending Request...' : 'Submit Commission Request'}</span>
-                    {!isSubmitting && <ArrowRight className="w-3.5 h-3.5" />}
-                  </button>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                    <a
+                      href={buildWhatsAppUrl(
+                        `Hi TwoThreads Studio! I'd like to discuss a custom order.${description.trim() ? `\n\nDetails: ${description.trim()}` : ''}`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 border border-[#2d2520] text-[#2d2520] hover:bg-[#25D366] hover:border-[#25D366] hover:text-white font-sans text-xs tracking-[0.18em] uppercase px-6 py-4 transition-colors no-underline"
+                    >
+                      <span>Chat on WhatsApp</span>
+                    </a>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="inline-flex items-center justify-center gap-2 bg-[#2d2520] hover:bg-[#A34A38] disabled:opacity-50 text-[#f5f0eb] font-sans text-xs tracking-[0.2em] uppercase px-8 py-4 transition-colors cursor-pointer shrink-0"
+                    >
+                      <span>{isSubmitting ? 'Sending Request...' : 'Submit Commission Request'}</span>
+                      {!isSubmitting && <ArrowRight className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>
