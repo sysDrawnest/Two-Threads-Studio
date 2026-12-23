@@ -1314,7 +1314,7 @@ export const ProductForm: React.FC = () => {
                 <input
                   type="file"
                   multiple
-                  accept="image/*"
+                  accept="image/*,video/mp4,video/webm,video/quicktime"
                   onChange={(e) => handleFileUpload(e.target.files)}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   disabled={isUploading}
@@ -1324,10 +1324,10 @@ export const ProductForm: React.FC = () => {
                     {isUploading ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
                   </div>
                   <p className="text-xs font-semibold">
-                    {isUploading ? 'Uploading Images...' : 'Click or Drag & Drop Product Images'}
+                    {isUploading ? 'Uploading Media...' : 'Click or Drag & Drop Product Images or Videos'}
                   </p>
                   <p className="text-[11px] text-[#786455]">
-                    Best results: 4:5 portrait (1200×1500 px) · JPG, PNG, or WebP
+                    Best results: 4:5 portrait (1200×1500 px) · JPG, PNG, WebP, or MP4/WebM/MOV (max 50 MB)
                   </p>
                 </div>
               </div>
@@ -1371,7 +1371,16 @@ export const ProductForm: React.FC = () => {
                         img.isPrimary ? 'border-[#2e7d32] ring-2 ring-[#2e7d32]/30' : 'border-[#c8b5aa]/50'
                       }`}
                     >
-                      <img src={img.url} alt={`Product ${idx}`} className="w-full h-full object-cover" />
+                      {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(img.url) || img.url.includes('/video/upload/') ? (
+                        <>
+                          <video src={img.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-bold tracking-wider uppercase pointer-events-none">
+                            VIDEO
+                          </span>
+                        </>
+                      ) : (
+                        <img src={img.url} alt={`Product ${idx}`} className="w-full h-full object-cover" />
+                      )}
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
                         <div className="flex items-center gap-1.5">
                           <button

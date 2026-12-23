@@ -445,12 +445,26 @@ const ProductDetail: React.FC = () => {
                 touchEndX.current = null;
               }}
             >
-              <img
-                src={(Array.isArray(product.images) && (product.images[activeImage] || product.images[0])) || FALLBACK_PRODUCT_IMAGE}
-                alt={product.name}
-                draggable={false}
-                className="w-full h-full object-cover transition-opacity duration-500"
-              />
+              {(() => {
+                const activeSrc = (Array.isArray(product.images) && (product.images[activeImage] || product.images[0])) || FALLBACK_PRODUCT_IMAGE;
+                const isVideo = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(activeSrc) || activeSrc.includes('/video/upload/');
+                return isVideo ? (
+                  <video
+                    src={activeSrc}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover bg-black"
+                  />
+                ) : (
+                  <img
+                    src={activeSrc}
+                    alt={product.name}
+                    draggable={false}
+                    className="w-full h-full object-cover transition-opacity duration-500"
+                  />
+                );
+              })()}
               {/* Mobile Swipe Indicator */}
               {product.images.length > 1 && (
                 <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 md:hidden">
@@ -478,7 +492,16 @@ const ProductDetail: React.FC = () => {
                     className={`w-16 h-20 md:w-20 md:h-24 flex-shrink-0 bg-surface-container overflow-hidden border-2 transition-colors rounded-sm snap-start ${activeImage === i ? 'border-[#A34A38]' : 'border-transparent'
                       }`}
                   >
-                    <img src={img} alt={`Gallery ${i}`} className="w-full h-full object-cover" />
+                    {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(img) || img.includes('/video/upload/') ? (
+                      <div className="relative w-full h-full bg-black">
+                        <video src={img} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white text-xs font-bold">
+                          ▶
+                        </span>
+                      </div>
+                    ) : (
+                      <img src={img} alt={`Gallery ${i}`} className="w-full h-full object-cover" />
+                    )}
                   </button>
                 ))}
               </div>

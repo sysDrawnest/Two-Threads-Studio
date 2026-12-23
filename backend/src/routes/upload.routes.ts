@@ -5,7 +5,7 @@ import { getUploadStatus, uploadSingleImage, uploadMultipleImages } from '../con
 import { AppError } from '../utils/AppError';
 import { HTTP_STATUS } from '../constants/httpStatus';
 
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB (supports short product videos)
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -22,13 +22,16 @@ const upload = multer({
       'image/gif',
       'image/svg+xml',
       'image/avif',
+      'video/mp4',
+      'video/webm',
+      'video/quicktime',
     ];
     if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       cb(null, true);
     } else {
       cb(
         new AppError(
-          `Unsupported image format "${file.mimetype}". Allowed formats: JPEG, PNG, WEBP, GIF, SVG, AVIF.`,
+          `Unsupported file format "${file.mimetype}". Allowed formats: JPEG, PNG, WEBP, GIF, SVG, AVIF, MP4, WEBM, MOV.`,
           HTTP_STATUS.BAD_REQUEST,
           'INVALID_FILE_TYPE'
         ) as any
@@ -46,7 +49,7 @@ function handleMulterError(err: any, _req: Request, _res: Response, next: NextFu
     if (err.code === 'LIMIT_FILE_SIZE') {
       return next(
         new AppError(
-          `File is too large. Maximum allowed size is 10 MB per image.`,
+          `File is too large. Maximum allowed size is 50 MB per file.`,
           HTTP_STATUS.BAD_REQUEST,
           'FILE_TOO_LARGE'
         )
