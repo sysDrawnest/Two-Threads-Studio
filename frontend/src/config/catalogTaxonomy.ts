@@ -107,6 +107,7 @@ export const CRAFT_TECHNIQUES: readonly string[] = [
   'Knitting',
   'Weaving',
   'Lippan',
+  'Jesmonite Casting',
   'Other',
 ];
 
@@ -119,6 +120,7 @@ export const PRODUCT_MATERIALS: readonly string[] = [
   'Bamboo',
   'Wood',
   'Clay',
+  'Jesmonite',
   'Mixed Materials',
   'Other',
 ];
@@ -193,7 +195,7 @@ export const PROPOSED_CATEGORY_HIERARCHY: Record<
     { name: 'Textile Décor', productTypeHint: 'HOME_DECOR', children: ['Cushion Covers', 'Table Linen', 'Fabric Décor'] },
     { name: 'Wall Décor', productTypeHint: 'HOME_DECOR', children: ['Macramé Wall Hangings', 'Crochet Wall Décor', 'Textile Hangings'] },
     { name: 'Handmade Bouquets', productTypeHint: 'HOME_DECOR', children: ['Crochet Bouquets', 'Yarn Bouquets', 'Other Handmade Bouquets'] },
-    { name: 'Decorative Accessories', productTypeHint: 'HOME_DECOR', children: ['Handmade Decorative Pieces', 'Other Home Accessories'] },
+    { name: 'Decorative Accessories', productTypeHint: 'HOME_DECOR', children: ['Jesmonite Décor', 'Handmade Decorative Pieces', 'Other Home Accessories'] },
   ],
   CRAFT_DIY: [
     { name: 'Embroidery Kits', productTypeHint: 'DIY_KIT', children: ['Beginner Kits', 'Complete Kits', 'Themed Kits'] },
@@ -506,7 +508,7 @@ export function inferProductTypeKey(
   if (/diy|embroidery kit|kit|pattern/.test(haystack)) return 'DIY_KIT';
   if (/handkerchief|hankie|pocket square/.test(haystack)) return 'HANDKERCHIEF';
   if (/tote|handbag|bag|pouch/.test(haystack)) return 'TOTE_BAG';
-  if (/decor|macram|bouquet|wall hanging|cushion|tapestry/.test(haystack)) return 'HOME_DECOR';
+  if (/decor|macram|bouquet|wall hanging|cushion|tapestry|jesmonite/.test(haystack)) return 'HOME_DECOR';
 
   return 'GENERAL';
 }
