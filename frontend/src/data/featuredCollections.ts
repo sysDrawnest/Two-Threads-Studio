@@ -14,18 +14,20 @@ export interface FeaturedCollection {
   image: string;
   badge?: "NEW" | "LIMITED" | "BESTSELLER" | "EDITOR'S PICK";
   featured?: boolean;
+  href?: string;
 }
 
 export const featuredCollections: FeaturedCollection[] = [
   {
-    id: "fc_botanical",
-    slug: "botanical",
-    title: "Botanical Collection",
-    description: "Inspired by wildflowers, leaves, forests and slow botanical illustrations.",
-    productsSummary: "Floral embroidery kits, Botanical hoops, Nature inspired décor",
+    id: "fc_crochet_bouquets",
+    slug: "crochet-bouquets",
+    title: "Crochet Bouquets & Flowers",
+    description: "Hand-crocheted everlasting blooms, bouquets, and floral accents crafted to brighten spaces and gift with love.",
+    productsSummary: "Crochet flower bouquets, Single stems, Yarn floral arrangements",
     image: botanicalImg,
     badge: "BESTSELLER",
-    featured: true
+    featured: true,
+    href: "/shop?department=HOME_LIVING",
   },
   {
     id: "fc_shadow_and_thread",

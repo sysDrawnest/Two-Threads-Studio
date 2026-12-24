@@ -7,8 +7,12 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 // Helper to compute dynamic product counts from the mock catalog database
 const getProductCount = (slug: string): number => {
   switch (slug) {
-    case 'botanical':
-      return mockProducts.filter(p => p.collection === 'Botanical').length;
+    case 'crochet-bouquets':
+      return mockProducts.filter(
+        (p) =>
+          p.department === 'HOME_LIVING' ||
+          /bouquet|flower|floral|crochet/i.test(`${p.name} ${p.productCategory || ''}`)
+      ).length;
     case 'shadow-and-thread':
     case 'heritage':
       return mockProducts.filter(p => p.collection === 'Cottage').length;
@@ -152,7 +156,7 @@ export default function FeaturedCollections() {
                   `}
                 >
                   <a
-                    href={`/shop?collection=${collection.slug}`}
+                    href={collection.href || `/shop?collection=${collection.slug}`}
                     onClick={(e) => {
                       if (!isCenter) e.preventDefault();
                     }}
@@ -258,7 +262,7 @@ export default function FeaturedCollections() {
                 className={`group flex flex-col justify-between border border-[#c0b4a4]/40 bg-white/50 p-6 md:p-8 rounded-none transition-all duration-300 hover:-translate-y-1 hover:bg-white/80 ${gridSpanClass}`}
               >
                 <a 
-                  href={`/shop?collection=${collection.slug}`}
+                  href={collection.href || `/shop?collection=${collection.slug}`}
                   className="no-underline flex flex-col h-full justify-between"
                 >
                   <div>
